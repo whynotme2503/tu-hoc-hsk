@@ -1,9 +1,12 @@
 # Tự học HSK
 
-Web tự học tiếng Trung theo giáo trình New HSK 3.0. Tài khoản do giáo viên cấp.
+Web tự học tiếng Trung theo giáo trình New HSK 3.0. HTML, CSS, JavaScript thuần, không cần build. Chạy trên GitHub Pages (nhánh `main`, thư mục gốc).
 
-Đây là bản **xem thử giao diện** (dữ liệu mẫu, chưa có đăng nhập thật).
+- `index.html`: khung trang. `js/app.js`: các trang. `js/study.js`: bài khóa, ngữ pháp, bài tập. `js/games.js`: ba trò chơi. `js/core.js`: tiến độ, âm thanh, tách từ.
+- `data/`: nội dung, sinh tự động. `data/videos.js`: dán link video bài giảng cho từng ngày học.
+- Cập nhật nội dung từ web Huyen Dieu: `node tools/build-data.js ../huyen-dieu`
+- Chạy thử trên máy: `python3 -m http.server` rồi mở `http://localhost:8000`
 
-- `index.html`: màn hình đăng nhập (nhập mã nào cũng vào được trong bản xem thử)
-- `hoc.html`: trang học (hôm nay, trò chơi, lộ trình, luyện kỹ năng, thư viện nghe, huy hiệu)
-- `style.css`, `app.js`: giao diện và hành vi, không cần cài đặt hay build
+Chưa có: kiểm tra mã học sinh thật (đang nhập mã nào cũng vào được). Tiến độ lưu trong trình duyệt.
+
+Phông chữ: Phudu, Be Vietnam Pro, LXGW WenKai Screen (giấy phép OFL, xem trong `fonts/`).
