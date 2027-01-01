@@ -46,6 +46,15 @@
     if (S) return S; var c = H.session(); try { S = JSON.parse(localStorage.getItem('thh:' + c)); } catch (e) {}
     S = S || {}; S.lv = S.lv || 1; ['done', 'log', 'best', 'heard', 'sets', 'step', 'at', 'ok', 'wk'].forEach(function (k) { S[k] = S[k] || {}; }); S.xp = S.xp || 0; S.tests = S.tests || []; if (S.v !== 2) { S.v = 2; S.done = {}; S.step = {}; S.at = {}; S.tests.forEach(function (t) { t.done = 0; }); } return S;
   };
+  /* mở hai cửa sổ cùng lúc: gộp bản vừa lưu ở cửa sổ kia, không đè mất nhau */
+  addEventListener('storage', function (e) { if (!S || !e.newValue || e.key !== 'thh:' + H.session()) return; try { S = H._merge(S, JSON.parse(e.newValue)); } catch (x) {} });
+  /* bài tập đang làm dở: nhớ câu đang làm để lần sau làm tiếp */
+  H.half = function (k, v) { var q = 'thh-do:' + H.session(), m = {}; try { m = JSON.parse(localStorage.getItem(q)) || {}; } catch (e) {} if (v === undefined) return m[k] && m[k].items && m[k].i < m[k].items.length ? m[k] : null; if (v) { v.t = Date.now(); m[k] = v; } else delete m[k]; Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; }).slice(6).forEach(function (x) { delete m[x]; }); try { localStorage.setItem(q, JSON.stringify(m)); } catch (e) {} };
+  H.exportFile = function () {
+    var n = 'tu-hoc-hsk-tien-trinh-' + today() + '.json', b = new Blob([H._pack(H.S())], { type: 'application/json' }), dl = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 9000); };
+    var f = null; try { f = new File([b], n, { type: 'application/json' }); } catch (e) {} if (f && navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') dl(); }); else dl();
+  };
+  H.importText = function (t) { var o = H._unpack(t), ob = function (x) { return x && typeof x === 'object' && !Array.isArray(x); }; if (!o || o.v !== 2 || !ob(o.done) || !ob(o.log) || !ob(o.wk) || !Array.isArray(o.tests)) return false; o.xp = +o.xp || 0; o.cnt = {}; H.setS(H._merge(H.S(), o)); if (H.changed) H.changed(); return true; };
   H.setS = function (v) { H.S(); S = v; H.keep(); };
   H.keep = function () { try { localStorage.setItem('thh:' + H.session(), JSON.stringify(S)); } catch (e) {} };
   H.save = function () { H.S().t = Date.now(); H.keep(); if (H.changed) H.changed(); };

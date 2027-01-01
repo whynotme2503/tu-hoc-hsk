@@ -74,9 +74,7 @@ lessons.forEach(l => {
   fs.writeFileSync(path.join(OUT, 'data', id + '.json'), JSON.stringify({ id, zh, py, vi, days, sents }));
   const im = days.map(d => d.text && d.text.img).filter(Boolean)[0]; INDEX.push({ id, lv, n, zh, py, vi, full: !!T, img: im || '', days: days.map(d => d.k === 'review' ? { k: d.k, sets: d.sets.map(s => [s.name, s.items.length]) } : { k: d.k, w: d.words.map(w => w.w), g: d.gram.filter(g => !isNote(g)).map(g => g.title), ex: d.ex.length }) });
 });
-const NGHE = (W.HD_NGHE || []).map(a => ({ id: a.id, title: a.title, level: a.level, audio: cp(a.audio), img: cp(a.img), lines: a.lines.map(l => ({ p: l.p, zh: l.zh, py: l.py, vi: l.vi || '', t: l.t, words: l.words })) }));
-fs.writeFileSync(path.join(OUT, 'data', 'nghe.json'), JSON.stringify(NGHE));
-fs.writeFileSync(path.join(OUT, 'data', 'index.js'), '/* Tự sinh bởi tools/build-data.js. Không sửa tay. */\nwindow.HSK_INDEX=' + JSON.stringify(INDEX) + ';\nwindow.HSK_WORDS=' + JSON.stringify(WORDS) + ';\nwindow.HSK_DICT=' + JSON.stringify(DICT) + ';\nwindow.HSK_NGHE=' + JSON.stringify(NGHE.map(a => ({ id: a.id, title: a.title, img: a.img, n: a.lines.length, zh: a.lines[0].zh }))) + ';\n');
+fs.writeFileSync(path.join(OUT, 'data', 'index.js'), '/* Tự sinh bởi tools/build-data.js. Không sửa tay. */\nwindow.HSK_INDEX=' + JSON.stringify(INDEX) + ';\nwindow.HSK_WORDS=' + JSON.stringify(WORDS) + ';\nwindow.HSK_DICT=' + JSON.stringify(DICT) + ';\n');
 files.forEach(f => { const d = path.join(OUT, f); fs.mkdirSync(path.dirname(d), { recursive: true }); if (!fs.existsSync(d)) fs.copyFileSync(path.join(SRC, f), d); });
 console.log('bài', INDEX.length, 'chặng', INDEX.reduce((a, l) => a + l.days.length, 0), 'file', files.size);
 console.log('thiếu nghĩa:', Object.entries(miss).sort((a, b) => b[1] - a[1]).map(x => x[0] + x[1]).join(' '));

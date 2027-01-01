@@ -128,4 +128,6 @@
     addEventListener('keydown', key); v = stage($('.stage', el), step); v.c.addEventListener('pointerdown', drop); W0 = Math.min(v.w * .5, 300); blocks = [{ x: 0, w: W0 * 1.25, c: '#48665E', word: '' }]; question();
     K.set({ stop: function () { over = true; v.stop(); removeEventListener('keydown', key); }, test: { st: function () { return { phase: phase, right: q[i] && q[i].w, dx: cur ? cur.x - blocks[blocks.length - 1].x : 0, i: i, o: o }; }, drop: drop } });
   };
+  /* dùng chung cho các trò viết sau */
+  K.u = { stage: stage, rr: rr, txt: txt, HUD: HUD, hud: hud, deck: deck, note: function (x, W, y, w, bad) { var nw = Math.min(W - 24, 380), v = w.v || w.vi; x.fillStyle = bad ? '#A91A48' : '#0E3B32'; rr(x, W / 2 - nw / 2, y, nw, 58, 14); x.fill(); txt(x, w.w, W / 2 - nw * .31, y + 31, Math.min(32, nw * .32 / w.w.length), '#F4E24B'); var t = w.py + ', ' + v; txt(x, t.length > 30 ? t.slice(0, 29) + '…' : t, W / 2 + nw * .16, y + 30, t.length > 22 || W < 420 ? 13 : 16, '#fff', UI); } };
 })();

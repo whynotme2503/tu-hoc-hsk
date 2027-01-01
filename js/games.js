@@ -10,8 +10,11 @@
     { id: 'quan-mi', name: 'Quán mì đêm', cls: 'q', desc: 'Khách gọi món bằng chữ Hán, gõ pinyin để bưng mì ra trước khi khách bỏ đi.' },
     { id: 'thap', name: 'Xây tháp chữ', cls: 'x', desc: 'Chọn đúng chữ, rồi thả khối thật chuẩn để tháp cao lên.' },
     { id: 'ran', name: 'Rắn ghép câu', cls: 's', desc: 'Ăn từng từ đúng thứ tự, thân rắn dài ra thành một câu.' }];
+  ['mat-chuoc:nho', 'den-troi:nghe', 'tau:nho', 'quan-mi:go', 'thap:nho', 'ran:cau'].forEach(function (x) { x = x.split(':'); G.list.filter(function (g) { return g.id === x[0]; })[0].k = x[1]; });
+  var ART = {};
+  G.add = function (g, how, art) { G.list.push(g); HOW[g.id] = how; CLS[g.id] = g.cls; ART[g.id] = art; };
   function art(id, ws) {
-    ws = ws.filter(function (w) { return w.w.length < 3; }); var c = function (i) { return ws[i % ws.length]; };
+    ws = ws.filter(function (w) { return w.w.length < 3; }); var c = function (i) { return ws[i % ws.length]; }; if (ART[id]) return ART[id](c);
     if (id === 'mat-chuoc') { var p = [[6, 15, -7, 0, 'r'], [25, 8, 4, 1], [44, 17, -3, 1, 'g'], [63, 7, 6, 2], [80, 19, -5, 2, 'b'], [15, 40, 8, 3], [35, 37, -6, 3, 'r'], [72, 41, 3, 4, 'g']]; return '<div class="art" aria-hidden="true">' + p.map(function (q, i) { var zh = q[4]; return '<span class="mj ' + (zh || '') + '" style="left:' + q[0] + '%;top:' + q[1] + '%;transform:rotate(' + q[2] + 'deg)">' + (zh ? '<span class="k" style="font-size:' + (c(q[3]).w.length > 1 ? 38 : 60) + 'px">' + esc(c(q[3]).w) + '</span>' : '<span class="vi">' + esc(H.shortVi(c(q[3]).vi)) + '</span>') + '</span>'; }).join('') + '</div>'; }
     if (id === 'den-troi') return '<div class="art" aria-hidden="true">' + [[44, 12], [58, 5], [72, 14], [85, 4], [31, 3]].map(function (q, i) { return '<span class="lan" style="left:' + q[0] + '%;top:' + q[1] + '%;transform:scale(' + (1 - i % 3 * .17) + ')">' + esc(c(i + 1).w[0]) + '</span>'; }).join('') + '</div>';
     if (id === 'tau') return '<div class="art" aria-hidden="true"><svg viewBox="0 0 400 232" preserveAspectRatio="xMidYMin slice" style="width:100%;height:100%"><path d="M0 96 Q60 50 120 84 T240 76 T400 92 V232 H0Z" fill="#2F8A6B"/><path d="M188 92 L60 232 H340 L212 92Z" fill="#0E3B32"/><path d="M194 92 L146 232 M206 92 L254 232 M189 92 L66 232 M211 92 L334 232" stroke="#FBE5E8" stroke-width="3" fill="none"/></svg>' + [0, 1, 2].map(function (i) { return '<span class="seg' + (i === 1 ? ' fd' : '') + '" style="left:' + (26 + i * 17) + '%;top:20%">' + esc(c(i + 2).w[0]) + '</span>'; }).join('') + '</div>';
@@ -19,13 +22,16 @@
     if (id === 'thap') return '<div class="art" aria-hidden="true">' + [[62, 6, 'fd'], [59, 29, ''], [61, 52, 'hd'], [58, 75, '']].map(function (q, i) { return '<span class="seg ' + q[2] + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:104px;height:50px;border-radius:8px">' + esc(c(i).w) + '</span>'; }).join('') + '</div>';
     return '<div class="art" aria-hidden="true">' + [['我', 6, 9], ['爱', 21, 9], ['学', 36, 9], ['：', 51, 9, 'hd'], ['汉', 80, 9, 'fd']].map(function (q) { return '<span class="seg ' + (q[3] || '') + '" style="left:' + q[1] + '%;top:' + q[2] + '%">' + q[0] + '</span>'; }).join('') + '</div>';
   }
-  G.covers = function (id) { var ws = H.words(id), b = H.S().best; return '<div class="gcs">' + G.list.map(function (g) { return '<a class="gc ' + g.cls + '" href="#choi-' + g.id + '">' + art(g.id, ws) + '<h3>' + g.name + '</h3><p>' + g.desc + '</p><div class="bs">' + (b[g.id] ? 'Kỷ lục của bạn: ' + b[g.id] : 'Chưa chơi ván nào') + '</div></a>'; }).join('') + '</div>'; };
+  G.covers = function (id, L, cls) { var ws = H.words(id), b = H.S().best; return '<div class="gcs ' + (cls || '') + '">' + (L || G.list).map(function (g) { return '<a class="gc ' + g.cls + '" href="#choi-' + g.id + '">' + art(g.id, ws) + '<h3>' + g.name + '</h3><p>' + g.desc + '</p><div class="bs">' + (b[g.id] ? 'Kỷ lục của bạn: ' + b[g.id] : 'Chưa chơi ván nào') + '</div></a>'; }).join('') + '</div>'; };
+
+  /* ba trò gợi ý, mỗi ngày đổi một lượt, ưu tiên khác nhóm */
+  G.today = function () { var n = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), f = function (k) { var L = G.list.filter(function (g) { return k.indexOf(g.k) >= 0; }); return L[n % L.length]; }; return [f(['nho']), f(['nghe']), f(['cau', 'go'])]; };
 
   /* nguồn từ: {t:'bai'|'tron'|'khoa', ids:[...]} */
   function allIds(src) { return src.t === 'khoa' ? H.level(src.lv).map(function (l) { return l.id; }) : src.ids; }
   function pool(src, min) {
     var ids = allIds(src), ws = [], seen = {}, sv = {}, seenPy = {};
-    function add(id) { H.shuffle(H.words(id)).forEach(function (w) { var v = H.shortVi(w.vi), z = w.w.replace(/[\/（(、].*$/, ''); if (seen[z] || sv[v] || !H.isZh(z)) return; seen[z] = sv[v] = 1; ws.push({ w: z, py: w.py, vi: w.vi, v: v, au: w.au }); }); }
+    function add(id) { H.shuffle(H.words(id)).forEach(function (w) { var v = H.shortVi(w.vi), z = w.w.replace(/[\/（(、].*$/, ''); if (seen[z] || sv[v] || !H.isZh(z)) return; seen[z] = sv[v] = 1; ws.push({ w: z, py: w.py.replace(/\s*[（(].*$/, ''), vi: w.vi, v: v, au: w.au }); }); }
     ids.forEach(add); ws = H.shuffle(ws); var L = H.level(+ids[0][0]), i = L.findIndex(function (l) { return l.id === ids[0]; });
     for (var k = 1; k < L.length && ws.length < min; k++) { [i - k, i + k].forEach(function (j) { if (L[j] && ids.indexOf(L[j].id) < 0 && ws.length < min) add(L[j].id); }); } return ws;   /* bài ít từ thì mượn thêm bài bên cạnh */
   }
@@ -74,7 +80,7 @@
     function seg(attr, f) { $$('[' + attr + ']', d).forEach(function (b) { b.onclick = function () { f(b); $$('[' + attr + ']', d).forEach(function (c) { c.classList.toggle('on', c === b); }); }; }); } seg('data-m', function (b) { mode = b.dataset.m; }); seg('data-v', function (b) { spd = b.dataset.v; });
     $('[data-go]', d).onclick = function () {
       S.src = src; H.save(); H.sfx('tap');
-      if (game === 'mat-chuoc') mahjong(src); else if (game === 'den-troi') lantern(src, mode); else if (game === 'ran') { this.disabled = true; this.textContent = 'Đang xếp câu'; loadSents(src, 12).then(function (s) { snake(src, s); }).catch(function () { H.toast('Chưa tải được câu của bài này. Kiểm tra mạng rồi thử lại.'); G.open(game); }); } else G.more[game](src);
+      if (game === 'mat-chuoc') mahjong(src); else if (game === 'den-troi') lantern(src, mode); else if (game === 'ran' || g.sents) { this.disabled = true; this.textContent = 'Đang xếp câu'; loadSents(src, 12).then(function (s) { if (g.sents) G.more[game](src, s); else snake(src, s); }).catch(function () { H.toast('Chưa tải được câu của bài này. Kiểm tra mạng rồi thử lại.'); G.open(game); }); } else G.more[game](src);
     };
   };
   G.more = {}; G.kit = { shell: shell, pool: pool, result: result, calm: calm, set: function (l) { live = l; G.live = l; } };

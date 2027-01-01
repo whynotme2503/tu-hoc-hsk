@@ -86,9 +86,9 @@
 
   /* ================= LÀM BÀI: chấm từng câu ================= */
   H.runner = function (box, items, o) {
-    o = o || {}; var i = 0, right = 0, wrong = [];
+    o = o || {}; var F = o.from, i = F ? F.i : 0, right = F ? F.right : 0, wrong = F ? F.wrong.map(function (n) { return items[n]; }) : [];
     if (!items.length) { box.innerHTML = '<p>Phần này chưa có câu nào. Chọn bài hoặc dạng khác nhé.</p>'; return; }
-    function finish() { H.did();
+    function finish() { if (o.keep) H.half(o.keep, null); H.did();
       var pct = Math.round(right / items.length * 100); H.sfx('win'); H.xp(Math.round(right * 2));
       box.innerHTML = '<div class="end"><div class="big num">' + (Math.round(right * 10) / 10 + '').replace('.', ',') + '/' + items.length + '</div><p>' + (pct >= 90 ? 'Rất chắc bài. Qua phần khác được rồi.' : pct >= 60 ? 'Khá ổn. Làm lại các câu sai để nhớ lâu hơn.' : 'Xem lại từ mới và ngữ pháp rồi làm lại nhé.') + '</p><div class="acts" style="justify-content:center">' + (o.more ? '<button class="btn" data-x="m">' + (o.moreText || 'Làm tiếp đợt mới') + '</button>' : '') + (wrong.length ? '<button class="btn' + (o.more ? ' alt' : '') + '" data-x="w">Làm lại ' + wrong.length + ' câu sai</button>' : '') + (o.more ? '' : '<button class="btn alt" data-x="a">Làm lại từ đầu</button>') + '</div></div>';
       $$('[data-x]', box).forEach(function (b) { b.onclick = function () { if (b.dataset.x === 'm') o.more(); else H.runner(box, b.dataset.x === 'w' ? wrong : items, { id: o.id, more: o.more, moreText: o.moreText }); }; }); if (o.onDone) o.onDone(pct);
@@ -98,7 +98,7 @@
       box.innerHTML = '<div class="rn-top"><span class="num">' + (i + 1) + ' / ' + items.length + '</span><div class="rn-bar"><i style="width:' + i / items.length * 100 + '%"></i></div></div>' + (x.R ? '<div class="rnd">' + x.R + '</div>' : '') + '<div class="cd"></div><div class="fbk"></div>'; var cd = $('.cd', box), fb = $('.fbk', box);
       function say() { if (x.hear && x.hear.w) H.say(x.hear.w, x.hear.au); else if (x.say) H.say(x.say.w, x.say.au); else if (x.k === 'order' || x.k === 'build') H.say(x.a[0]); else if (x.k === 'write') H.say(x.a); else if (x.chat) H.say(x.opts[x.a]); }
       function end(g, late) {
-        right += g.part; if (!g.ok) wrong.push(x); H.mark(id, x, g.ok && !late); H.sfx(g.ok ? 'ok' : 'no'); card(cd, x, { val: val, show: 1, on: function () {} }); say();
+        right += g.part; if (!g.ok) wrong.push(x); if (o.keep && i + 1 < items.length) H.half(o.keep, { i: i + 1, right: right, wrong: wrong.map(function (w) { return items.indexOf(w); }), items: items }); H.mark(id, x, g.ok && !late); H.sfx(g.ok ? 'ok' : 'no'); card(cd, x, { val: val, show: 1, on: function () {} }); say();
         fb.innerHTML = '<div class="fb mix' + (g.ok ? '' : ' no') + '" role="status"><b>' + (g.head || (g.ok ? (late ? 'Sửa đúng rồi' : 'Đúng rồi') : 'Chưa đúng')) + '</b>' + (!g.ok && g.hint ? '<div style="margin:4px 0 8px">' + g.hint + '</div>' : '') + '<div>' + g.html + '</div></div><div class="acts" style="margin-top:22px"><button class="btn" data-n>' + (i + 1 < items.length ? 'Câu tiếp' : 'Xem kết quả') + '</button></div>';
         var b = $('[data-n]', fb); b.onclick = function () { i++; if (i >= items.length) finish(); else show(); }; b.focus({ preventScroll: true }); if (b.getBoundingClientRect().bottom > innerHeight) b.scrollIntoView({ block: 'end', behavior: 'smooth' });
       }

@@ -2,12 +2,12 @@
 (function () {
   'use strict';
   var H = window.H, $ = H.$, $$ = H.$$, esc = H.esc, mix = H.mix, IDX = window.HSK_INDEX, BT = window.HSK_BT, app = $('#app');
-  var NAV = [['hom-nay', 'Hôm nay'], ['tro-choi', 'Trò chơi'], ['lo-trinh', 'Lộ trình'], ['luyen', 'Luyện kỹ năng'], ['bai-tap', 'Bài tập'], ['thu-vien', 'Thư viện nghe']];
-  var ICO = {'hom-nay': 'M4 7h16v4a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v11', 'tro-choi': 'M7 4h10v16H7zM10 9h4M10 13h4', 'lo-trinh': 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7', 'luyen': 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', 'bai-tap': 'M6 4h12v16H6zM9 9l1.500 1.500L13 8M9 15h6', 'thu-vien': 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z'}, SHORT = {'hom-nay': 'Hôm nay', 'tro-choi': 'Trò chơi', 'lo-trinh': 'Lộ trình', 'luyen': 'Kỹ năng', 'bai-tap': 'Bài tập', 'thu-vien': 'Nghe'};
+  var NAV = [['hom-nay', 'Hôm nay'], ['tro-choi', 'Trò chơi'], ['lo-trinh', 'Lộ trình'], ['luyen', 'Luyện kỹ năng'], ['bai-tap', 'Bài tập']];
+  var ICO = {'hom-nay': 'M4 7h16v4a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v11', 'tro-choi': 'M7 4h10v16H7zM10 9h4M10 13h4', 'lo-trinh': 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7', 'luyen': 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', 'bai-tap': 'M6 4h12v16H6zM9 9l1.500 1.500L13 8M9 15h6'}, SHORT = {'hom-nay': 'Hôm nay', 'tro-choi': 'Trò chơi', 'lo-trinh': 'Lộ trình', 'luyen': 'Kỹ năng', 'bai-tap': 'Bài tập'};
   var NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八'];
   function page(tab, html) {
     var s = H.S();
-    app.innerHTML = '<header class="top"><div class="wrap"><a class="brand" href="#hom-nay"><span class="mj r k">中</span>Tự học HSK</a><nav class="nav" aria-label="Các mục">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' class="on" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[n[0]] + '"/></svg><span class="lg">' + n[1] + '</span><span class="sm">' + SHORT[n[0]] + '</span></a>'; }).join('') + '</nav><div class="who"><span><b class="num" id="xp">' + s.xp + '</b> điểm</span>' + (H.open ? '' : '<button class="link" data-out>Thoát</button>') + '</div></div></header><main><div class="wrap">' + html + '</div></main><footer><div class="wrap">Học theo giáo trình New HSK 3.0. ' + (H.live ? 'Tiến độ được lưu theo mã của bạn, đổi máy vẫn học tiếp được.' : 'Tiến độ được lưu trên máy này.') + '</div></footer>';
+    app.innerHTML = '<header class="top"><div class="wrap"><a class="brand" href="#hom-nay"><span class="mj r k">中</span>Tự học HSK</a><nav class="nav" aria-label="Các mục">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' class="on" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[n[0]] + '"/></svg><span class="lg">' + n[1] + '</span><span class="sm">' + SHORT[n[0]] + '</span></a>'; }).join('') + '</nav><div class="who"><a class="xpb" href="#tien-trinh" aria-label="Xem tiến trình của bạn"><b class="num" id="xp">' + s.xp + '</b> điểm</a>' + (H.open ? '' : '<button class="link" data-out>Thoát</button>') + '</div></div></header><main><div class="wrap">' + html + '</div></main><footer><div class="wrap">Học theo giáo trình New HSK 3.0. ' + (H.live ? 'Tiến độ được lưu theo mã của bạn, đổi máy vẫn học tiếp được.' : 'Tiến trình tự lưu trên máy này, lần sau mở lại là học tiếp. <a class="link" href="#tien-trinh">Xem tiến trình</a>') + '</div></footer>';
     if (!H.open) $('[data-out]').onclick = function () { var go = function () { H.logout(); location.hash = ''; render(); }; if (H.live) { this.textContent = 'Đang lưu'; H.flush().then(go, go); } else go(); }; return $('main .wrap');
   }
   function loading(box) { box.innerHTML = '<p class="sub">Đang mở bài…</p>'; }
@@ -33,7 +33,7 @@
       '<div class="acts"><a class="btn" href="#hoc-' + l.id + '-' + c.d + '">' + (s.step[H.dayKey(l.id, c.d)] ? 'Học tiếp' : 'Bắt đầu học') + '</a><a class="link" href="#lo-trinh">Chọn ngày khác</a></div></div>' +
       '<div class="t-stub"><div class="stat"><div><span class="big num">' + H.streak() + '</span><br>ngày liên tiếp</div><div><span class="big num">' + Object.keys(s.done).length + '</span><br>ngày học đã xong</div></div><div><p style="font-weight:700;margin-bottom:8px">Tuần này</p><div class="week">' + wk.join('') + '</div></div><p class="sub" style="font-size:14px">Học hoặc chơi mỗi ngày để được đóng dấu.</p></div></section>' +
       (due ? '<section class="due"><div><h2>' + due.t + '</h2><p>' + due.d + '</p></div><a class="btn alt" href="' + due.href + '">Làm bài kiểm tra</a></section>' : '') +
-      '<section class="sec"><div class="sec-h"><h2>Chơi một ván</h2><p class="sub">Từ trong trò chơi lấy từ bài bạn đang học.</p></div>' + H.G.covers(l.id) + '</section>' +
+      '<section class="sec"><div class="sec-h"><h2>Chơi một ván</h2><a class="link" href="#tro-choi">Xem cả ' + H.G.list.length + ' trò</a></div>' + H.G.covers(l.id, H.G.today(), 'g3') + '</section>' +
       '<section class="sec"><div class="sec-h"><h2>Luyện riêng từng kỹ năng</h2></div><div class="sk3"><a href="#luyen-nghe"><b>Nghe</b><span class="k">听</span><span class="sub">Nghe trước, mở chữ sau</span></a><a href="#luyen-doc"><b>Đọc</b><span class="k">读</span><span class="sub">Chạm vào từ để xem nghĩa</span></a><a href="#luyen-viet"><b>Viết</b><span class="k">写</span><span class="sub">Gõ từ, gõ câu, sắp xếp câu</span></a></div></section>');
     $$('[data-lv]', box).forEach(function (b) { b.onclick = function () { H.S().lv = +b.dataset.lv; H.save(); home(); }; });
   }
@@ -81,7 +81,7 @@
       };
       function done() {
         stop(); var first = !s.done[key]; s.done[key] = Date.now(); s.lv = l.lv; s.at[l.lv] = key; if (first) H.xp(20); H.save(); H.sfx('win'); menu(); var n = H.current(l.lv), nl = H.lesson(n.id), end = H.lessonDone(l) === l.plan.length; H.playId = id;
-        $('.foot').innerHTML = ''; body.innerHTML = '<div class="sheet end"><span class="seal" style="width:120px;height:120px;font-size:74px;border-width:7px;border-radius:20px">' + l.zh.replace(/[^\u4e00-\u9fff]/g, '')[0] + '</span><h1 style="font-size:40px;margin-top:8px">Xong ngày ' + H.dayNo(id, d) + '</h1><p>' + (n.all ? 'Bạn đã đi hết HSK ' + l.lv + '.' : 'Ngày tiếp theo: bài ' + nl.n + ', ' + dayTitle(nl, n.d).toLowerCase() + '.') + '</p><div class="acts" style="justify-content:center">' + (n.all ? '' : '<a class="btn" href="#hoc-' + n.id + '-' + n.d + '">Học ngày tiếp</a>') + (end ? '<a class="btn alt" href="#bai-tap-' + id + '">Làm phiếu bài tập bài ' + l.n + '</a>' : '') + '<a class="link" href="#lo-trinh">Xem lộ trình</a></div></div><h2 style="font-size:30px;margin:34px 0 16px">Chơi một ván cho nhớ từ</h2>' + H.G.covers(id); scrollTo(0, 0);
+        $('.foot').innerHTML = ''; body.innerHTML = '<div class="sheet end"><span class="seal" style="width:120px;height:120px;font-size:74px;border-width:7px;border-radius:20px">' + l.zh.replace(/[^\u4e00-\u9fff]/g, '')[0] + '</span><h1 style="font-size:40px;margin-top:8px">Xong ngày ' + H.dayNo(id, d) + '</h1><p>' + (n.all ? 'Bạn đã đi hết HSK ' + l.lv + '.' : 'Ngày tiếp theo: bài ' + nl.n + ', ' + dayTitle(nl, n.d).toLowerCase() + '.') + '</p><div class="acts" style="justify-content:center">' + (n.all ? '' : '<a class="btn" href="#hoc-' + n.id + '-' + n.d + '">Học ngày tiếp</a>') + (end ? '<a class="btn alt" href="#bai-tap-' + id + '">Làm phiếu bài tập bài ' + l.n + '</a>' : '') + '<a class="link" href="#lo-trinh">Xem lộ trình</a></div></div><h2 style="font-size:30px;margin:34px 0 16px">Chơi một ván cho nhớ từ</h2>' + H.G.covers(id, H.G.today(), 'g3'); scrollTo(0, 0);
       }
       draw();
     }).catch(function (e) { console.error(e); fail(body, function () { study(id, d); }); });
@@ -91,9 +91,10 @@
     loading(e); H.bank(id).then(function (b) {
       function of(k) { return b.B[k].filter(function (x) { return x.d === d; }); }
       function go() {
+        var key = id + '/' + d, old = H.half(key); if (old) { H.toast('Làm tiếp từ câu ' + (old.i + 1) + '.'); return H.runner(e, old.items, { id: id, more: go, moreText: 'Làm thêm một lượt mới', onDone: ok, keep: key, from: old }); }
         var R = [['Khởi động: nối cặp', H.take(of('cap'), 2)], ['Nhớ từ', H.take(of('tu').concat(of('dien')), 5)], ['Nghe', H.take(of('ngc'), 3)], ['Ngữ pháp', H.take(of('np').concat(of('loi')), 6)], ['Hội thoại và đoạn văn', H.take(of('hoi'), 2).concat(H.take(of('dong'), 1), H.take(of('doan'), 1))], ['Viết', H.take(of('xep'), 2).concat(H.take(of('dich'), 2))]].filter(function (r) { return r[1].length; }), it = [];
         R.forEach(function (r, i) { r[1].forEach(function (x) { it.push(Object.assign({}, x, { R: 'Vòng ' + (i + 1) + ' trên ' + R.length + ': ' + r[0] })); }); });
-        if (it.length < 12) it = it.concat(H.take(of('viet').concat(of('tu').filter(function (x) { return !it.some(function (y) { return y.h === x.h; }); })), 14 - it.length)); H.runner(e, it, { id: id, more: go, moreText: 'Làm thêm một lượt mới', onDone: ok });
+        if (it.length < 12) it = it.concat(H.take(of('viet').concat(of('tu').filter(function (x) { return !it.some(function (y) { return y.h === x.h; }); })), 14 - it.length)); H.runner(e, it, { id: id, more: go, moreText: 'Làm thêm một lượt mới', onDone: ok, keep: key });
       } go();
     }).catch(function (x) { console.error(x); fail(e, function () { daily(e, id, d, ok); }); });
   }
@@ -191,19 +192,25 @@
     H.bank(id).then(function (b) { M = M.filter(function (x) { return b.B[x[0]].length; }); function draw() { e.innerHTML = '<div class="steps">' + M.map(function (x) { return '<button data-m="' + x[0] + '" class="' + (x[0] === m ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div class="sheet"></div>'; var go = function () { H.runner($('.sheet', e), H.take(b.B[m], 15), { id: id, more: b.B[m].length > 15 ? go : null }); }; go(); $$('[data-m]', e).forEach(function (q) { q.onclick = function () { m = q.dataset.m; draw(); }; }); } draw(); }).catch(function (x) { console.error(x); fail(e, function () { write(e, L, id); }); });
   }
 
-  /* ================= THƯ VIỆN NGHE ================= */
-  function lib() {
-    var N = window.HSK_NGHE, hd = H.S().heard, box = page('thu-vien', '<div class="pg-h"><h1>Thư viện nghe</h1><p>Những mẩu chuyện ngắn để nghe lúc rảnh, không theo bài nào. Nghe xong thì đánh dấu lại.</p></div><div class="sec-h"><b class="num" id="hc"></b></div><div class="lib">' + N.map(function (a) { return '<article class="bk"><a href="#nghe-' + a.id + '">' + (a.img ? '<img src="' + a.img + '" alt="" loading="lazy">' : '') + '</a><a class="k" href="#nghe-' + a.id + '">' + esc(a.zh) + '</a><div class="row"><span class="sub">' + esc(a.title) + ', ' + a.n + ' câu</span><label class="hd"><input type="checkbox" data-h="' + a.id + '"' + (hd[a.id] ? ' checked' : '') + '>Đã nghe</label></div></article>'; }).join('') + '</div>');
-    function cnt() { $('#hc').textContent = 'Đã nghe ' + N.filter(function (a) { return hd[a.id]; }).length + ' / ' + N.length + ' bài'; } cnt();
-    box.onchange = function (e) { var k = e.target.dataset.h; if (k) { hd[k] = e.target.checked; H.save(); cnt(); } };
-  }
-  function hear(id) {
-    var box = page('thu-vien', '<a class="crumb" href="#thu-vien">' + H.ic.back + 'Thư viện nghe</a><div class="sheet" id="st"></div><div class="foot"><span></span><label class="hd" style="font-size:17px"><input type="checkbox" id="h1">Mình đã nghe bài này</label></div>'), e = $('#st'); loading(e);
-    fetch('data/nghe.json' + H.V).then(function (r) { return r.json(); }).then(function (A) { var a = A.filter(function (x) { return x.id === id; })[0]; if (!a) { location.hash = '#thu-vien'; return; } H.reader(e, { audio: a.audio, img: a.img, lines: a.lines.map(function (l) { return { who: '', zh: l.zh, py: l.py, vi: l.vi, t: l.t, words: l.words }; }), qs: [] }, { title: a.title }); }).catch(function () { fail(e, function () { hear(id); }); });
-    var c = $('#h1'); c.checked = !!H.S().heard[id]; c.onchange = function () { H.S().heard[id] = c.checked; if (c.checked) H.xp(5); H.save(); };
+  function play() {
+    var id = H.current().id, S = [['nho', 'Nhớ chữ và nghĩa', 'g7'], ['nghe', 'Nghe và thanh điệu', 'g3'], ['cau', 'Ghép câu và gõ pinyin', 'g3']];
+    page('tro-choi', '<div class="pg-h"><h1>Trò chơi</h1><p>' + H.G.list.length + ' trò, mỗi trò luyện một kiểu. Trước khi chơi bạn chọn một bài, trộn vài bài, hoặc lấy từ của nguyên khóa. Kỷ lục được lưu lại.</p></div>' + S.map(function (x) { return '<section class="gsec"><h2>' + x[1] + '</h2>' + H.G.covers(id, H.G.list.filter(function (g) { return g.k === x[0] || (x[0] === 'cau' && g.k === 'go'); }), x[2]) + '</section>'; }).join(''));
   }
 
-  function play() { page('tro-choi', '<div class="pg-h"><h1>Trò chơi</h1><p>Sáu trò, mỗi trò luyện một kiểu nhớ. Trước khi chơi bạn chọn một bài, trộn vài bài, hoặc lấy từ của nguyên khóa.</p></div>' + H.G.covers(H.current().id)); }
+  /* ================= TIẾN TRÌNH ================= */
+  function prog() {
+    var s = H.S(), D = 0, box, wk = Object.keys(s.wk).length, gm = H.G.list.filter(function (g) { return s.best[g.id]; }), ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), inapp = /Zalo|FBAN|FBAV|Messenger|Instagram|TikTok|Line\//i.test(navigator.userAgent), home1 = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    Object.keys(s.done).forEach(function () { D++; });
+    box = page('', '<div class="pg-h"><h1>Tiến trình của bạn</h1><p>' + (s.t ? 'Lưu lần cuối lúc ' + new Date(s.t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) + '.' : 'Chưa có gì để lưu, học một ngày là có.') + ' Web tự lưu sau mỗi câu, bạn không phải bấm gì.</p></div>' +
+      (inapp ? '<div class="due" style="margin:0 0 26px"><div><h2>Bạn đang mở trong một ứng dụng khác</h2><p>Tiến trình ở đây tách riêng với Chrome hoặc Safari. Bấm dấu ba chấm, chọn mở bằng trình duyệt rồi học ở đó cho khỏi lạc.</p></div></div>' : '') +
+      '<div class="pgr">' + H.lvs().map(function (v) { var n = 0, t = 0; H.level(v).forEach(function (l) { t += l.plan.length; n += H.lessonDone(l); }); return '<div><b>HSK ' + v + '</b><div class="rn-bar"><i style="width:' + n / t * 100 + '%"></i></div><span class="num">' + n + '/' + t + ' ngày</span></div>'; }).join('') + '</div>' +
+      '<dl class="pgd"><div><dt>Ngày liên tiếp</dt><dd class="num">' + H.streak() + '</dd></div><div><dt>Điểm</dt><dd class="num">' + s.xp + '</dd></div><div><dt>Bài kiểm tra đã làm</dt><dd class="num">' + s.tests.length + '</dd></div><div><dt>Từ và ngữ pháp đã luyện</dt><dd class="num">' + wk + '</dd></div><div><dt>Trò đã chơi</dt><dd class="num">' + gm.length + '/' + H.G.list.length + '</dd></div></dl>' +
+      (gm.length ? '<section class="gsec"><h2>Kỷ lục trò chơi</h2><ul class="bestl">' + gm.map(function (g) { return '<li><a href="#choi-' + g.id + '">' + g.name + '</a><b class="num">' + s.best[g.id] + '</b></li>'; }).join('') + '</ul></section>' : '') +
+      '<section class="gsec"><h2>Mang sang máy khác</h2><p>Lưu tiến trình thành một file, gửi file đó sang máy kia rồi mở lại ở trang này. Hai bên được gộp lại, không mất phần nào.</p><div class="acts" style="margin-top:16px"><button class="btn" data-out-f>Lưu thành file</button><button class="btn alt" data-in-f>Mở file đã lưu</button><input type="file" accept=".json,application/json" hidden></div></section>' +
+      (home1 ? '' : '<section class="gsec"><h2>Giữ tiến trình lâu dài</h2><p>' + (ios ? 'Trên iPhone và iPad, Safari có thể xóa dữ liệu của web nếu hơn một tuần bạn không mở. Bấm nút Chia sẻ, chọn <b>Thêm vào MH chính</b>, rồi luôn học từ biểu tượng đó. Nếu đã học ở Safari, lưu thành file trước rồi mở lại trong biểu tượng mới.' : 'Dùng cùng một trình duyệt, không dùng chế độ ẩn danh. Xóa dữ liệu trình duyệt thì tiến trình mất theo, nên thỉnh thoảng lưu một file dự phòng.') + '</p></section>'));
+    var f = $('input[type=file]', box); $('[data-in-f]', box).onclick = function () { f.click(); }; $('[data-out-f]', box).onclick = H.exportFile;
+    f.onchange = function () { var x = f.files[0]; if (!x) return; x.text().then(function (t) { if (!H.importText(t)) return H.toast('File này không phải tiến trình của web Tự học HSK.'); prog(); H.toast('Đã gộp tiến trình từ file.'); }).catch(function () { H.toast('Không đọc được file này.'); }); f.value = ''; };
+  }
 
   /* ================= ĐĂNG NHẬP ================= */
   function gate() {
@@ -223,8 +230,7 @@
     if ((m = /^phieu-([\w-]+)$/.exec(h))) return sheet(m[1]);
     if (h === 'kiem-tra') return tests(); if (h === 'on-loi') return fixes(); if ((m = /^kiem-tra-(rieng|\d-\d+)$/.exec(h))) return test(m[1]);
     if ((m = /^bai-tap(?:-(\d-\d+))?$/.exec(h))) return exer(H.lesson(m[1]) ? m[1] : c);
-    if ((m = /^nghe-(\w+)$/.exec(h))) return hear(m[1]);
-    if (h === 'tro-choi') return play(); if (h === 'lo-trinh') return road(); if (h === 'thu-vien') return lib(); home();
+    if (h === 'tro-choi') return play(); if (h === 'lo-trinh') return road(); if (h === 'tien-trinh') return prog(); home();
   }
   H.render = render; addEventListener('hashchange', render); H.resume(); render();
 })();
