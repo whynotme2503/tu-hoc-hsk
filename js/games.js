@@ -47,7 +47,7 @@
     var n = allIds(src).reduce(function (a, id) { return a + H.words(id).length; }, 0); return h + '<p class="sub" style="margin-top:8px">' + (src.t === 'tron' && src.ids.length < 2 ? 'Bấm vào số bài để chọn thêm.' : 'Có ' + n + ' từ. Mỗi ván bốc ngẫu nhiên.') + '</p>';
   }
   function result(el, game, score, line, miss, again) {
-    var s = H.S(), old = s.best[game] || 0, rec = score > old; if (rec) s.best[game] = score; s.played = H.today(); H.xp(Math.min(60, 10 + Math.round(score / 100))); H.sfx('win');
+    H.did(); var s = H.S(), old = s.best[game] || 0, rec = score > old; if (rec) s.best[game] = score; s.played = H.today(); H.xp(Math.min(60, 10 + Math.round(score / 100))); H.sfx('win');
     var seen = {}; miss = miss.filter(function (m) { if (seen[m.w]) return false; return seen[m.w] = 1; });
     var d = dialog(el, '<h2>' + (rec && old ? 'Kỷ lục mới!' : 'Hết ván') + '</h2><div class="big num">' + score + '</div><p>' + line + (old ? ' Kỷ lục trước: ' + old + '.' : '') + '</p>' + (miss.length ? '<label>Cần xem lại</label><div class="miss">' + miss.map(function (m, i) { return '<button data-m="' + i + '"><span class="k">' + esc(m.w) + '</span><span>' + esc(m.py) + ', ' + esc(m.vi) + '</span></button>'; }).join('') + '</div>' : '<br>') + '<div class="acts"><button class="btn" data-again>Chơi ván nữa</button><a class="link" href="#tro-choi">Về trang trò chơi</a></div>');
     $('[data-again]', d).onclick = again; $$('[data-m]', d).forEach(function (b) { b.onclick = function () { var m = miss[+b.dataset.m]; H.say(m.w, m.au); }; });

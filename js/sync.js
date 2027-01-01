@@ -10,6 +10,14 @@
   function info(v) { var k = 'thh-hs:' + H.session(); if (v !== undefined) { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} H._info = v; return v; } if (H._info === undefined) try { H._info = JSON.parse(localStorage.getItem(k)); } catch (e) { H._info = null; } return H._info; }
   H.me = function () { var i = H.live ? info() : null; return i ? i.name : H.session(); };
   H.lvs = function () { var i = H.live ? info() : null, a = i && i.lv ? String(i.lv).split(',').map(Number).filter(function (x) { return x >= 1 && x <= 3; }) : []; return a.length ? a : [1, 2, 3]; };
+  /* đếm lượt truy cập (nghỉ quá 30 phút rồi vào lại thì tính lượt mới) và lượt làm; mỗi máy đếm riêng rồi cộng lại để không mất lượt */
+  var dev; try { dev = localStorage.getItem('thh-may'); if (!dev) { dev = Math.random().toString(36).slice(2, 8); localStorage.setItem('thh-may', dev); } } catch (e) { dev = dev || 'x'; }
+  var seen = {};
+  function touch() { var k = 'thh-vao:' + H.session(), n = Date.now(), t = seen[k] || 0; try { t = Math.max(t, +localStorage.getItem(k) || 0); localStorage.setItem(k, n); } catch (e) {} seen[k] = n; return n - t; }
+  function cnt(i) { var s = H.S(); s.cnt = s.cnt || {}; var c = s.cnt[dev] = s.cnt[dev] || [0, 0]; c[i]++; H.save(); }
+  H.visit = function () { if (touch() > 1800000) cnt(0); };
+  H.did = function () { touch(); cnt(1); };
+  function total(i) { var c = H.S().cnt || {}; return Object.keys(c).reduce(function (a, k) { return a + c[k][i]; }, 0); }
   /* gói gọn: danh sách câu đã đúng chiếm chỗ nhất nên nối thành một chuỗi */
   function pack(s) { var o = {}; for (var k in s) o[k] = s[k]; o.ok = Object.keys(s.ok || {}).join(' '); o.v = 2; return JSON.stringify(o); }
   function unpack(t) { if (!t) return null; try { var o = JSON.parse(t), m = {}; String(o.ok || '').split(' ').forEach(function (h) { if (h) m[h] = 1; }); o.ok = m; return o; } catch (e) { return null; } }
@@ -18,12 +26,12 @@
     if (!b) return a; var big = function (x, y) { x = x || {}; y = y || {}; var o = {}, k; for (k in y) o[k] = y[k]; for (k in x) if (!(o[k] >= x[k])) o[k] = x[k]; return o; }, any = function (x, y) { var o = {}, k; for (k in y || {}) o[k] = y[k]; for (k in x || {}) if (x[k] || !(k in o)) o[k] = x[k]; return o; };
     var o = {}, nw = (a.t || 0) >= (b.t || 0) ? a : b, k; for (k in b) o[k] = b[k]; for (k in a) o[k] = a[k]; ['lv', 'src', 'at'].forEach(function (f) { if (nw[f]) o[f] = nw[f]; });
     o.done = any(a.done, b.done); o.ok = any(a.ok, b.ok); o.heard = any(a.heard, b.heard); o.log = big(a.log, b.log); o.best = big(a.best, b.best); o.sets = big(a.sets, b.sets); o.step = {}; [b.step, a.step].forEach(function (s) { for (var d in s || {}) o.step[d] = any(s[d], o.step[d]); });
-    o.wk = {}; [b.wk, a.wk].forEach(function (w) { for (var q in w || {}) { var x = o.wk[q], y = w[q]; if (!x || y[0] + y[1] > x[0] + x[1]) o.wk[q] = y; } }); o.xp = Math.max(a.xp || 0, b.xp || 0); var s = {}; o.tests = (b.tests || []).concat(a.tests || []).filter(function (t) { if (s[t.t]) return false; return s[t.t] = 1; }).sort(function (x, y) { return x.t - y.t; }).slice(-60); o.t = Math.max(a.t || 0, b.t || 0); return o;
+    o.wk = {}; [b.wk, a.wk].forEach(function (w) { for (var q in w || {}) { var x = o.wk[q], y = w[q]; if (!x || y[0] + y[1] > x[0] + x[1]) o.wk[q] = y; } }); o.cnt = {}; [b.cnt, a.cnt].forEach(function (w) { for (var q in w || {}) { var x = o.cnt[q] || [0, 0], y = w[q]; o.cnt[q] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])]; } }); o.xp = Math.max(a.xp || 0, b.xp || 0); var s = {}; o.tests = (b.tests || []).concat(a.tests || []).filter(function (t) { if (s[t.t]) return false; return s[t.t] = 1; }).sort(function (x, y) { return x.t - y.t; }).slice(-60); o.t = Math.max(a.t || 0, b.t || 0); return o;
   }
   H._merge = merge; H._pack = pack; H._unpack = unpack;
   function sum() {
     var s = H.S(), c = H.current(), l = H.lesson(c.id), d = { 1: 0, 2: 0, 3: 0 }, n = { 1: 0, 2: 0, 3: 0 }, w = H.weak(); [1, 2, 3].forEach(function (v) { H.level(v).forEach(function (x) { n[v] += x.plan.length; d[v] += H.lessonDone(x); }); });
-    return { cur: c.all ? 'Đã học hết HSK ' + l.lv : 'HSK ' + l.lv + ', bài ' + l.n + ', ngày ' + H.dayNo(c.id, c.d), lv: l.lv, day: d, tot: n, xp: s.xp, streak: H.streak(), tests: s.tests.slice(-20).map(function (t) { return { t: t.t, name: t.name, sc: t.sc }; }), words: w.filter(function (q) { return q.t === 'w'; }).slice(0, 20).map(function (q) { return q.x; }), gram: w.filter(function (q) { return q.t === 'g'; }).slice(0, 10).map(function (q) { return q.x; }) };
+    return { cur: total(0) + ' lượt truy cập, ' + total(1) + ' lượt làm, ' + (c.all ? 'Đã học hết HSK ' + l.lv : 'HSK ' + l.lv + ', bài ' + l.n + ', ngày ' + H.dayNo(c.id, c.d)), lv: l.lv, day: d, tot: n, xp: s.xp, streak: H.streak(), tests: s.tests.slice(-20).map(function (t) { return { t: t.t, name: t.name, sc: t.sc }; }), words: w.filter(function (q) { return q.t === 'w'; }).slice(0, 20).map(function (q) { return q.x; }), gram: w.filter(function (q) { return q.t === 'g'; }).slice(0, 10).map(function (q) { return q.x; }) };
   }
   function push() {
     if (!H.live || busy || !dirty || !info()) return Promise.resolve(); busy = true; dirty = false; clearTimeout(timer); timer = null; var who = H.session();

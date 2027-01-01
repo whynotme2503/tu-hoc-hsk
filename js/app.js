@@ -215,7 +215,7 @@
     H.G.quit(); H.hideTip(); if (H.stopPage) { H.stopPage(); H.stopPage = null; }
     if (!H.session()) return gate();
     var h = location.hash.slice(1), m, c = H.current().id;
-    document.title = 'Tự học HSK'; scrollTo(0, 0);
+    document.title = 'Tự học HSK'; scrollTo(0, 0); H.visit();
     if ((m = /-(\d)-\d+/.exec(h)) && !/^(phieu|nghe)/.test(h) && H.lvs().indexOf(+m[1]) < 0) { H.toast('Mã của bạn chưa mở HSK ' + m[1] + '.'); location.hash = '#hom-nay'; return; }
     if ((m = /^choi-(.+)$/.exec(h))) { if (!$('.top')) play(); H.G.open(m[1], H.playId); H.playId = null; return; }
     if ((m = /^hoc-(\d-\d+)-(\d+)$/.exec(h))) return study(m[1], +m[2]);
