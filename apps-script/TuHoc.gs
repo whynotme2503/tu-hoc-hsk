@@ -10,6 +10,7 @@ var BANG = {
   HS: ["HocSinh", ["Mã", "Họ tên", "Cấp được học", "Trạng thái", "Ghi chú", "Ngày tạo"]],
   TD: ["TienDo", ["Mã", "Họ tên", "Học gần nhất", "Đang học", "Ngày HSK1", "Ngày HSK2", "Ngày HSK3", "Chuỗi ngày", "Điểm", "Kiểm tra gần nhất", "Hay sai"]],
   KT: ["KiemTra", ["Thời gian", "Mã", "Họ tên", "Đề", "Điểm"]],
+  LD: ["LuotDung", ["Ngày", "Lượt truy cập", "Lượt làm", "Người mới"]],
   DL: ["DuLieu", ["Mã", "Bản", "Cập nhật", "Tóm tắt", "Dữ liệu 1", "Dữ liệu 2", "Dữ liệu 3", "Dữ liệu 4", "Dữ liệu 5", "Dữ liệu 6", "Dữ liệu 7", "Dữ liệu 8"]]
 };
 var O_DAI = 45000, SO_O = 8;   /* mỗi ô Google Sheet chứa tối đa 50.000 ký tự nên dữ liệu được cắt nhỏ */
@@ -56,6 +57,7 @@ function xuLy_(q) {
   var c = CacheService.getScriptCache(), ma = ma_(q.code), a = String(q.action || "");
   if ((+c.get("sai") || 0) >= 80) return { ok: false, error: "locked" };
   function sai() { c.put("sai", String((+c.get("sai") || 0) + 1), 600); return { ok: false, error: "auth" }; }
+  if (a === "dem") return khoa_(function () { return dem_(q); });
   if (!ma) return { ok: false, error: "auth" };
 
   if (a === "login" || a === "sync") {
@@ -65,6 +67,7 @@ function xuLy_(q) {
   }
   if (a.indexOf("gv") !== 0) return { ok: false, error: "unknown" };
   if (!giaoVien_(ma)) return sai();
+  if (a === "gvDem") return { ok: true, url: file_().getUrl(), today: ngay_(), rows: luot_() };
   if (a === "gvXem") {
     var td = {}; var v = bang_("DL").getDataRange().getValues(); for (var i = 1; i < v.length; i++) if (v[i][0]) { try { td[ma_(v[i][0])] = { at: String(v[i][2]), s: JSON.parse(v[i][3] || "{}") }; } catch (e) {} }
     return { ok: true, url: file_().getUrl(), students: hocSinh_().map(function (x) { var t = td[x.code]; x.at = t ? t.at : ""; x.s = t ? t.s : null; return x; }) };
@@ -79,6 +82,16 @@ function xuLy_(q) {
     if (q.active !== undefined) s.getRange(r, 4).setValue(q.active ? "Hoạt động" : "Khóa"); if (q.lv !== undefined) s.getRange(r, 3).setValue(capGhi_(q.lv)); if (q.name !== undefined && chu_(q.name, 60)) s.getRange(r, 2).setValue(chu_(q.name, 60)); return { ok: true };
   });
   return { ok: false, error: "unknown" };
+}
+
+/* ---------- đếm lượt khi web mở tự do: mỗi ngày một dòng, không lưu thông tin cá nhân ---------- */
+function ngay_() { return Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd"); }
+function luot_() { var v = bang_("LD").getDataRange().getValues(), o = []; for (var i = 1; i < v.length; i++) if (v[i][0]) o.push([v[i][0] instanceof Date ? Utilities.formatDate(v[i][0], "Asia/Ho_Chi_Minh", "yyyy-MM-dd") : String(v[i][0]), +v[i][1] || 0, +v[i][2] || 0, +v[i][3] || 0]); return o; }
+function dem_(q) {
+  var so = function (x, n) { return Math.max(0, Math.min(n, Math.floor(+x || 0))); }, v = so(q.v, 20), l = so(q.l, 100), m = so(q.m, 1); if (!(v + l)) return { ok: true };
+  var s = bang_("LD"), n = s.getLastRow(), d = ngay_(), c = n > 1 ? luot_().pop() : null;
+  if (c && c[0] === d) s.getRange(n, 2, 1, 3).setValues([[c[1] + v, c[2] + l, c[3] + m]]); else s.getRange(n + 1, 1, 1, 4).setValues([[d, v, l, m]]);
+  return { ok: true };
 }
 
 /* ---------- tiến độ của học sinh ---------- */

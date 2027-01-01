@@ -2,19 +2,27 @@
 (function () {
   'use strict';
   var H = window.H, URL = String(window.THH_API || '').trim(), rev = 0, timer = null, busy = false, dirty = false, wait = 20000;
-  H.live = !!URL;
+  H.open = !!window.THH_MO; H.live = !!URL && !H.open;
   function call(action, p) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 30000), b = { action: action, code: H.session() }; for (var k in p || {}) b[k] = p[k];
     return fetch(URL, { method: 'POST', body: JSON.stringify(b), signal: c.signal, redirect: 'follow' }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'network' }; }).then(function (r) { clearTimeout(t); return r; });
   }
   function info(v) { var k = 'thh-hs:' + H.session(); if (v !== undefined) { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} H._info = v; return v; } if (H._info === undefined) try { H._info = JSON.parse(localStorage.getItem(k)); } catch (e) { H._info = null; } return H._info; }
-  H.me = function () { var i = H.live ? info() : null; return i ? i.name : H.session(); };
+  H.me = function () { var i = H.live ? info() : null; return i ? i.name : H.open ? '' : H.session(); };
   H.lvs = function () { var i = H.live ? info() : null, a = i && i.lv ? String(i.lv).split(',').map(Number).filter(function (x) { return x >= 1 && x <= 3; }) : []; return a.length ? a : [1, 2, 3]; };
   /* đếm lượt truy cập (nghỉ quá 30 phút rồi vào lại thì tính lượt mới) và lượt làm; mỗi máy đếm riêng rồi cộng lại để không mất lượt */
   var dev; try { dev = localStorage.getItem('thh-may'); if (!dev) { dev = Math.random().toString(36).slice(2, 8); localStorage.setItem('thh-may', dev); } } catch (e) { dev = dev || 'x'; }
   var seen = {};
   function touch() { var k = 'thh-vao:' + H.session(), n = Date.now(), t = seen[k] || 0; try { t = Math.max(t, +localStorage.getItem(k) || 0); localStorage.setItem(k, n); } catch (e) {} seen[k] = n; return n - t; }
-  function cnt(i) { var s = H.S(); s.cnt = s.cnt || {}; var c = s.cnt[dev] = s.cnt[dev] || [0, 0]; c[i]++; H.save(); }
+  function cnt(i) { var s = H.S(); s.cnt = s.cnt || {}; var c = s.cnt[dev] = s.cnt[dev] || [0, 0]; c[i]++; H.save(); if (H.open) dem(i); }
+  /* web mở tự do: gửi số lượt ẩn danh. Chưa gửi được thì cất lại, lần sau gửi bù */
+  var sending = false, dt = null, q0 = [0, 0, 0];
+  function hang(v) { try { if (v) localStorage.setItem('thh-dem', JSON.stringify(v)); else { var x = JSON.parse(localStorage.getItem('thh-dem')); if (Array.isArray(x) && x.length === 3) q0 = x; } } catch (e) {} if (v) q0 = v; return q0.slice(); }
+  function dem(i) { var q = hang(), moi; q[i]++; try { moi = !localStorage.getItem('thh-moi'); if (moi) localStorage.setItem('thh-moi', '1'); } catch (e) {} if (moi) q[2] = 1; hang(q); clearTimeout(dt); dt = setTimeout(gui, 2500); }
+  function gui() {
+    var q = hang(); clearTimeout(dt); if (!URL || sending || !(q[0] + q[1])) return; sending = true; var g = [Math.min(q[0], 20), Math.min(q[1], 100), q[2] ? 1 : 0];
+    fetch(URL, { method: 'POST', body: JSON.stringify({ action: 'dem', v: g[0], l: g[1], m: g[2] }), keepalive: true, redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (r) { sending = false; if (!r.ok) return; var n = hang(); hang(n.map(function (x, k) { return Math.max(0, x - g[k]); })); if (n[0] + n[1] > g[0] + g[1]) dt = setTimeout(gui, 2500); }).catch(function () { sending = false; });
+  }
   H.visit = function () { if (touch() > 1800000) cnt(0); };
   H.did = function () { touch(); cnt(1); };
   function total(i) { var c = H.S().cnt || {}; return Object.keys(c).reduce(function (a, k) { return a + c[k][i]; }, 0); }
@@ -53,6 +61,6 @@
   function take(r) { rev = r.data.rev; var srv = unpack(r.data.state); H.setS(merge(H.S(), srv)); var a = H.lvs(), s = H.S(); if (a.indexOf(s.lv) < 0) s.lv = a[0]; if (!srv || pack(H.S()) !== r.data.state) { dirty = true; later(); } }
   /* mở lại web: vào học ngay bằng bản trên máy, đồng thời lấy bản mới từ máy chủ */
   H.resume = function () { if (!H.live || !H.session()) return; if (!info()) { H.logout(); return; } var who = H.session(); call('login').then(function (r) { if (H.session() !== who) return; if (r.ok) { var b = pack(H.S()), lv = String(H.lvs()); info({ name: r.name, lv: r.lv }); take(r); if ((pack(H.S()) !== b || String(H.lvs()) !== lv) && /^#?(hom-nay|lo-trinh)?$/.test(location.hash)) H.render(); } else if (r.error === 'auth') kick(); }); };
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') push(); });
-  addEventListener('online', function () { if (dirty) push(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { push(); if (H.open) gui(); } });
+  addEventListener('online', function () { if (dirty) push(); if (H.open) gui(); });
 })();

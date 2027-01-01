@@ -7,8 +7,8 @@
   var NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八'];
   function page(tab, html) {
     var s = H.S();
-    app.innerHTML = '<header class="top"><div class="wrap"><a class="brand" href="#hom-nay"><span class="mj r k">中</span>Tự học HSK</a><nav class="nav" aria-label="Các mục">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' class="on" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[n[0]] + '"/></svg><span class="lg">' + n[1] + '</span><span class="sm">' + SHORT[n[0]] + '</span></a>'; }).join('') + '</nav><div class="who"><span><b class="num" id="xp">' + s.xp + '</b> điểm</span><button class="link" data-out>Thoát</button></div></div></header><main><div class="wrap">' + html + '</div></main><footer><div class="wrap">Học theo giáo trình New HSK 3.0. ' + (H.live ? 'Tiến độ được lưu theo mã của bạn, đổi máy vẫn học tiếp được.' : 'Tiến độ được lưu trên máy này.') + '</div></footer>';
-    $('[data-out]').onclick = function () { var go = function () { H.logout(); location.hash = ''; render(); }; if (H.live) { this.textContent = 'Đang lưu'; H.flush().then(go, go); } else go(); }; return $('main .wrap');
+    app.innerHTML = '<header class="top"><div class="wrap"><a class="brand" href="#hom-nay"><span class="mj r k">中</span>Tự học HSK</a><nav class="nav" aria-label="Các mục">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' class="on" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[n[0]] + '"/></svg><span class="lg">' + n[1] + '</span><span class="sm">' + SHORT[n[0]] + '</span></a>'; }).join('') + '</nav><div class="who"><span><b class="num" id="xp">' + s.xp + '</b> điểm</span>' + (H.open ? '' : '<button class="link" data-out>Thoát</button>') + '</div></div></header><main><div class="wrap">' + html + '</div></main><footer><div class="wrap">Học theo giáo trình New HSK 3.0. ' + (H.live ? 'Tiến độ được lưu theo mã của bạn, đổi máy vẫn học tiếp được.' : 'Tiến độ được lưu trên máy này.') + '</div></footer>';
+    if (!H.open) $('[data-out]').onclick = function () { var go = function () { H.logout(); location.hash = ''; render(); }; if (H.live) { this.textContent = 'Đang lưu'; H.flush().then(go, go); } else go(); }; return $('main .wrap');
   }
   function loading(box) { box.innerHTML = '<p class="sub">Đang mở bài…</p>'; }
   function fail(box, again) { box.innerHTML = '<div class="sheet"><p>Chưa tải được nội dung bài. Kiểm tra mạng rồi thử lại.</p><div class="acts" style="margin-top:16px"><button class="btn">Tải lại</button></div></div>'; $('button', box).onclick = again; }
@@ -213,7 +213,7 @@
 
   function render() {
     H.G.quit(); H.hideTip(); if (H.stopPage) { H.stopPage(); H.stopPage = null; }
-    if (!H.session()) return gate();
+    if (!H.session()) { if (!H.open) return gate(); H.login('KHACH'); }
     var h = location.hash.slice(1), m, c = H.current().id;
     document.title = 'Tự học HSK'; scrollTo(0, 0); H.visit();
     if ((m = /-(\d)-\d+/.exec(h)) && !/^(phieu|nghe)/.test(h) && H.lvs().indexOf(+m[1]) < 0) { H.toast('Mã của bạn chưa mở HSK ' + m[1] + '.'); location.hash = '#hom-nay'; return; }
