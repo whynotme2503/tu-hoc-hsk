@@ -46,7 +46,9 @@
     if (S) return S; var c = H.session(); try { S = JSON.parse(localStorage.getItem('thh:' + c)); } catch (e) {}
     S = S || {}; S.lv = S.lv || 1; ['done', 'log', 'best', 'heard', 'sets', 'step', 'at', 'ok', 'wk'].forEach(function (k) { S[k] = S[k] || {}; }); S.xp = S.xp || 0; S.tests = S.tests || []; if (S.v !== 2) { S.v = 2; S.done = {}; S.step = {}; S.at = {}; S.tests.forEach(function (t) { t.done = 0; }); } return S;
   };
-  H.save = function () { try { localStorage.setItem('thh:' + H.session(), JSON.stringify(S)); } catch (e) {} };
+  H.setS = function (v) { H.S(); S = v; H.keep(); };
+  H.keep = function () { try { localStorage.setItem('thh:' + H.session(), JSON.stringify(S)); } catch (e) {} };
+  H.save = function () { H.S().t = Date.now(); H.keep(); if (H.changed) H.changed(); };
   H.xp = function (n) { var s = H.S(); s.xp += n; s.log[today()] = (s.log[today()] || 0) + n; H.save(); var e = H.$('#xp'); if (e) e.textContent = s.xp; };
   H.streak = function () { var s = H.S(), d = new Date(), n = 0; if (!s.log[today(d)]) d.setDate(d.getDate() - 1); while (s.log[today(d)]) { n++; d.setDate(d.getDate() - 1); } return n; };
   /* ngày nên học tiếp: ngày chưa xong gần nhất sau ngày vừa học, hết thì quay lại các ngày còn bỏ trống */

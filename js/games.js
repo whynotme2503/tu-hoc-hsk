@@ -41,7 +41,7 @@
   function dialog(el, html) { var o = $('.card-g', el); if (o) o.remove(); var d = document.createElement('div'); d.className = 'card-g'; d.innerHTML = '<div role="dialog" aria-modal="true">' + html + '</div>'; el.appendChild(d); var b = $('.btn', d); if (b) b.focus({ preventScroll: true }); return d; }
   function sourceBox(src) {
     var b = function (v, t) { return '<button data-src="' + v + '"' + (src.t === v ? ' class="on"' : '') + '>' + t + '</button>'; }, lv = src.lv || +src.ids[0][0], h = '<label>Lấy từ ở đâu</label><div class="seg2">' + b('bai', 'Một bài') + b('tron', 'Trộn nhiều bài') + b('khoa', 'Nguyên khóa') + '</div>';
-    h += '<div class="seg2" style="margin-top:10px">' + [1, 2, 3].map(function (v) { return '<button data-sl="' + v + '"' + (v === lv ? ' class="on"' : '') + '>HSK ' + v + '</button>'; }).join('') + '</div>';
+    h += '<div class="seg2" style="margin-top:10px">' + H.lvs().map(function (v) { return '<button data-sl="' + v + '"' + (v === lv ? ' class="on"' : '') + '>HSK ' + v + '</button>'; }).join('') + '</div>';
     if (src.t === 'bai') h += '<select id="g-ls" aria-label="Chọn bài" style="margin-top:10px">' + H.level(lv).map(function (l) { return '<option value="' + l.id + '"' + (l.id === src.ids[0] ? ' selected' : '') + '>Bài ' + l.n + ': ' + esc(l.zh) + '</option>'; }).join('') + '</select>';
     if (src.t === 'tron') h += '<div class="chips" role="group" aria-label="Chọn các bài">' + H.level(lv).map(function (l) { var o = src.ids.indexOf(l.id) >= 0; return '<button data-c="' + l.id + '" aria-pressed="' + o + '"' + (o ? ' class="on"' : '') + '>' + l.n + '</button>'; }).join('') + '</div>';
     var n = allIds(src).reduce(function (a, id) { return a + H.words(id).length; }, 0); return h + '<p class="sub" style="margin-top:8px">' + (src.t === 'tron' && src.ids.length < 2 ? 'Bấm vào số bài để chọn thêm.' : 'Có ' + n + ' từ. Mỗi ván bốc ngẫu nhiên.') + '</p>';
@@ -62,7 +62,7 @@
   G.open = function (game, id) {
     var g = G.list.filter(function (x) { return x.id === game; })[0]; if (!g) { location.hash = '#tro-choi'; return; }
     var S = H.S(), src = S.src && !id ? S.src : { t: 'bai', ids: [id || H.current().id] }, mode = 'nghe', el = shell(CLS[game], '', '<div class="stage"></div>');
-    if (!src.ids || !src.ids.length || !H.lesson(src.ids[0])) src = { t: 'bai', ids: [H.current().id] }; src = { t: src.t, ids: src.ids.slice(), lv: src.lv || +src.ids[0][0] };
+    if (!src.ids || !src.ids.length || !H.lesson(src.ids[0]) || H.lvs().indexOf(src.lv || +src.ids[0][0]) < 0) src = { t: 'bai', ids: [H.current().id] }; src = { t: src.t, ids: src.ids.slice(), lv: src.lv || +src.ids[0][0] };
     var d = dialog(el, '<h2>' + g.name + '</h2><ul>' + HOW[game].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div id="g-src"></div>' + (game === 'den-troi' ? '<label>Cách chơi</label><div class="seg2"><button class="on" data-m="nghe">Nghe âm</button><button data-m="nghia">Nhìn nghĩa</button></div>' : '') + (game === 'ran' ? '<label>Tốc độ rắn</label><div class="seg2">' + [['cham', 'Chậm'], ['vua', 'Vừa'], ['nhanh', 'Nhanh']].map(function (q) { return '<button data-v="' + q[0] + '"' + (q[0] === spd ? ' class="on"' : '') + '>' + q[1] + '</button>'; }).join('') + '</div>' : '') + '<div class="acts" style="margin-top:24px"><button class="btn" data-go>Bắt đầu</button></div>'), sb = $('#g-src', d);
     function draw() { sb.innerHTML = sourceBox(src); $('[data-go]', d).disabled = src.t === 'tron' && !src.ids.length; } draw();
     sb.onclick = function (e) {

@@ -7,12 +7,12 @@
   var NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八'];
   function page(tab, html) {
     var s = H.S();
-    app.innerHTML = '<header class="top"><div class="wrap"><a class="brand" href="#hom-nay"><span class="mj r k">中</span>Tự học HSK</a><nav class="nav" aria-label="Các mục">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' class="on" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[n[0]] + '"/></svg><span class="lg">' + n[1] + '</span><span class="sm">' + SHORT[n[0]] + '</span></a>'; }).join('') + '</nav><div class="who"><span><b class="num" id="xp">' + s.xp + '</b> điểm</span><button class="link" data-out>Thoát</button></div></div></header><main><div class="wrap">' + html + '</div></main><footer><div class="wrap">Học theo giáo trình New HSK 3.0. Tiến độ được lưu trên máy này.</div></footer>';
-    $('[data-out]').onclick = function () { H.logout(); location.hash = ''; render(); }; return $('main .wrap');
+    app.innerHTML = '<header class="top"><div class="wrap"><a class="brand" href="#hom-nay"><span class="mj r k">中</span>Tự học HSK</a><nav class="nav" aria-label="Các mục">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[0] === tab ? ' class="on" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[n[0]] + '"/></svg><span class="lg">' + n[1] + '</span><span class="sm">' + SHORT[n[0]] + '</span></a>'; }).join('') + '</nav><div class="who"><span><b class="num" id="xp">' + s.xp + '</b> điểm</span><button class="link" data-out>Thoát</button></div></div></header><main><div class="wrap">' + html + '</div></main><footer><div class="wrap">Học theo giáo trình New HSK 3.0. ' + (H.live ? 'Tiến độ được lưu theo mã của bạn, đổi máy vẫn học tiếp được.' : 'Tiến độ được lưu trên máy này.') + '</div></footer>';
+    $('[data-out]').onclick = function () { var go = function () { H.logout(); location.hash = ''; render(); }; if (H.live) { this.textContent = 'Đang lưu'; H.flush().then(go, go); } else go(); }; return $('main .wrap');
   }
   function loading(box) { box.innerHTML = '<p class="sub">Đang mở bài…</p>'; }
   function fail(box, again) { box.innerHTML = '<div class="sheet"><p>Chưa tải được nội dung bài. Kiểm tra mạng rồi thử lại.</p><div class="acts" style="margin-top:16px"><button class="btn">Tải lại</button></div></div>'; $('button', box).onclick = again; }
-  function lvs(lv) { return '<div class="lvs" role="group" aria-label="Chọn cấp">' + [1, 2, 3].map(function (v) { return '<button data-lv="' + v + '"' + (v === lv ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>HSK ' + v + '</button>'; }).join('') + '</div>'; }
+  function lvs(lv) { return '<div class="lvs" role="group" aria-label="Chọn cấp">' + H.lvs().map(function (v) { return '<button data-lv="' + v + '"' + (v === lv ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>HSK ' + v + '</button>'; }).join('') + '</div>'; }
   function picker(id) { var lv = +id[0]; return '<div class="pick">' + lvs(lv) + '<select id="pk" aria-label="Chọn bài">' + H.level(lv).map(function (l) { return '<option value="' + l.id + '"' + (l.id === id ? ' selected' : '') + '>Bài ' + l.n + ': ' + esc(l.zh) + '</option>'; }).join('') + '</select></div>'; }
   function onPick(go) { $$('[data-lv]').forEach(function (b) { b.onclick = function () { var v = +b.dataset.lv; go(H.current(v).id); }; }); $('#pk').onchange = function () { go(this.value); }; }
   function parts(l, d) { return l.plan[d - 1].map(function (p) { return { p: p, x: l.days[p - 1] }; }); }
@@ -27,7 +27,7 @@
     for (var i = 0; i < 7; i++) { var q = new Date(now); q.setDate(now.getDate() - dow + i); wk.push('<div class="' + (s.log[H.today(q)] ? 'ok' : i === dow ? 'now' : '') + '">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i] + '<i>' + (s.log[H.today(q)] ? '学' : '') + '</i></div>'); }
     var box = page('hom-nay',
       '<div class="sec-h"><h1 style="font-size:42px">Hôm nay học gì?</h1>' + lvs(s.lv) + '</div>' +
-      '<section class="ticket"><div class="t-main"><div class="t-top"><span>Vé học ngày ' + H.dayNo(l.id, c.d) + ' trên ' + tot + ', tuyến HSK ' + l.lv + '</span><span>' + esc(H.session()) + '</span></div>' +
+      '<section class="ticket"><div class="t-main"><div class="t-top"><span>Vé học ngày ' + H.dayNo(l.id, c.d) + ' trên ' + tot + ', tuyến HSK ' + l.lv + '</span><span>' + esc(H.me()) + '</span></div>' +
       '<div class="route"><div class="st">Bài ' + l.n + '<small>đang học</small></div><div class="arr">' + dayTitle(l, c.d) + '<i></i></div><div class="st" style="text-align:right">' + (nx ? 'Bài ' + nx.n : 'Hết tuyến') + '<small>' + (nx ? 'ga tiếp theo' : 'HSK ' + l.lv) + '</small></div></div>' +
       '<div class="t-zh k">' + esc(l.zh) + '</div><div class="sub">' + esc(l.vi) + '</div><dl class="t-list">' + (W.length ? '<dt>Từ mới</dt><dd><span class="k">' + W.map(esc).join('　') + '</span></dd>' : '') + (Gm.length ? '<dt>Ngữ pháp</dt><dd class="mix">' + Gm.map(mix).join('; ') + '</dd>' : '') + '<dt>Bài tập</dt><dd>' + exName(l, c.d) + '</dd></dl>' +
       '<div class="acts"><a class="btn" href="#hoc-' + l.id + '-' + c.d + '">' + (s.step[H.dayKey(l.id, c.d)] ? 'Học tiếp' : 'Bắt đầu học') + '</a><a class="link" href="#lo-trinh">Chọn ngày khác</a></div></div>' +
@@ -137,7 +137,7 @@
     onPick(function (v) { location.hash = '#bai-tap-' + v; }); sets($('#st'), id);
   }
   function sheet(pid) {
-    var id = Object.keys(BT).filter(function (k) { return BT[k].ph.some(function (p) { return p[0] === pid; }); })[0]; if (!id) { location.hash = '#bai-tap'; return; } var l = H.lesson(id), t = BT[id].ph.filter(function (p) { return p[0] === pid; })[0];
+    var id = Object.keys(BT).filter(function (k) { return BT[k].ph.some(function (p) { return p[0] === pid; }); })[0]; if (!id || H.lvs().indexOf(+id[0]) < 0) { location.hash = '#bai-tap'; return; } var l = H.lesson(id), t = BT[id].ph.filter(function (p) { return p[0] === pid; })[0];
     page('bai-tap', '<a class="crumb" href="#bai-tap-' + id + '">' + H.ic.back + 'Bài tập HSK ' + l.lv + ', bài ' + l.n + '</a><h1 style="font-size:36px;margin-bottom:18px">' + esc(t[1]) + '</h1><div id="st" class="sheet"></div>'); var e = $('#st'); loading(e);
     H.sheets(id).then(function (A) { H.sheet(e, A.filter(function (s) { return s.id === pid; })[0], { onDone: function (p) { var sc = H.S().sets, k = 'ph|' + pid; if (!(sc[k] >= p)) sc[k] = p; H.save(); } }); }).catch(function (x) { console.error(x); fail(e, function () { sheet(pid); }); });
   }
@@ -207,8 +207,8 @@
 
   /* ================= ĐĂNG NHẬP ================= */
   function gate() {
-    app.innerHTML = '<div class="gate"><div class="g-l"><div class="brand"><span class="mj r k">中</span>Tự học HSK</div><div><h1>Mỗi ngày một chặng, đi hết quyển sách</h1><p style="margin-top:16px;font-size:18px;max-width:44ch">Lộ trình từng ngày theo giáo trình New HSK 3.0, có trò chơi để nhớ từ và bài tập biết đúng sai ngay.</p></div><div class="g-t" aria-hidden="true"><span class="mj r k">天</span><span class="mj k">天</span><span class="mj g k">向</span><span class="mj b k">上</span></div></div><div class="g-r"><form><h2>Vào học</h2><p>Nhập mã học sinh giáo viên đã cấp cho bạn.</p><label for="ma" style="font-weight:700">Mã học sinh</label><input id="ma" autocomplete="username" autocapitalize="characters" spellcheck="false"><div class="err" role="alert"></div><button class="btn">Vào học</button><p class="sub" style="font-size:14.5px">Quên mã thì hỏi lại giáo viên của bạn.</p><p class="sub" style="font-size:14.5px">Bản xem thử: chưa kiểm tra mã, nhập mã nào cũng vào được.</p></form></div></div>';
-    $('form').onsubmit = function (e) { e.preventDefault(); var v = $('#ma').value.trim().toUpperCase(); if (!v) { $('.err').textContent = 'Bạn chưa nhập mã.'; $('#ma').focus(); return; } H.login(v); location.hash = '#hom-nay'; render(); };
+    app.innerHTML = '<div class="gate"><div class="g-l"><div class="brand"><span class="mj r k">中</span>Tự học HSK</div><div><h1>Mỗi ngày một chặng, đi hết quyển sách</h1><p style="margin-top:16px;font-size:18px;max-width:44ch">Lộ trình từng ngày theo giáo trình New HSK 3.0, có trò chơi để nhớ từ và bài tập biết đúng sai ngay.</p></div><div class="g-t" aria-hidden="true"><span class="mj r k">天</span><span class="mj k">天</span><span class="mj g k">向</span><span class="mj b k">上</span></div></div><div class="g-r"><form><h2>Vào học</h2><p>Nhập mã học sinh giáo viên đã cấp cho bạn.</p><label for="ma" style="font-weight:700">Mã học sinh</label><input id="ma" autocomplete="username" autocapitalize="characters" spellcheck="false"><div class="err" role="alert"></div><button class="btn">Vào học</button><p class="sub" style="font-size:14.5px">Quên mã thì hỏi lại giáo viên của bạn.</p>' + (H.live ? '' : '<p class="sub" style="font-size:14.5px">Bản xem thử: chưa kiểm tra mã, nhập mã nào cũng vào được.</p>') + '</form></div></div>';
+    $('form').onsubmit = function (e) { e.preventDefault(); var v = $('#ma').value.trim().toUpperCase(); if (!v) { $('.err').textContent = 'Bạn chưa nhập mã.'; $('#ma').focus(); return; } var b = $('form .btn'), er = $('.err'); b.disabled = true; b.textContent = 'Đang kiểm tra mã'; er.textContent = ''; H.signIn(v).then(function (r) { if (r.ok) { if (location.hash === '#hom-nay') render(); else location.hash = '#hom-nay'; return; } b.disabled = false; b.textContent = 'Vào học'; er.textContent = r.error === 'auth' ? 'Mã này không đúng hoặc đã bị khóa. Kiểm tra lại hoặc hỏi giáo viên.' : r.error === 'locked' ? 'Có quá nhiều lần nhập sai. Chờ 10 phút rồi thử lại.' : 'Chưa kết nối được. Kiểm tra mạng rồi thử lại.'; }); }; if (H.note) { $('.err').textContent = H.note; H.note = ''; }
   }
 
   function render() {
@@ -216,6 +216,7 @@
     if (!H.session()) return gate();
     var h = location.hash.slice(1), m, c = H.current().id;
     document.title = 'Tự học HSK'; scrollTo(0, 0);
+    if ((m = /-(\d)-\d+/.exec(h)) && !/^(phieu|nghe)/.test(h) && H.lvs().indexOf(+m[1]) < 0) { H.toast('Mã của bạn chưa mở HSK ' + m[1] + '.'); location.hash = '#hom-nay'; return; }
     if ((m = /^choi-(.+)$/.exec(h))) { if (!$('.top')) play(); H.G.open(m[1], H.playId); H.playId = null; return; }
     if ((m = /^hoc-(\d-\d+)-(\d+)$/.exec(h))) return study(m[1], +m[2]);
     if ((m = /^luyen(?:-(nghe|doc|viet))?(?:-(\d-\d+))?$/.exec(h))) return skill(m[1] || 'nghe', H.lesson(m[2]) ? m[2] : c);
@@ -225,5 +226,5 @@
     if ((m = /^nghe-(\w+)$/.exec(h))) return hear(m[1]);
     if (h === 'tro-choi') return play(); if (h === 'lo-trinh') return road(); if (h === 'thu-vien') return lib(); home();
   }
-  addEventListener('hashchange', render); render();
+  H.render = render; addEventListener('hashchange', render); H.resume(); render();
 })();
