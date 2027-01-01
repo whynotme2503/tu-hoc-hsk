@@ -193,7 +193,7 @@
   }
 
   function play() {
-    var id = H.current().id, S = [['nho', 'Nhớ chữ và nghĩa', 'g7'], ['nghe', 'Nghe và thanh điệu', 'g3'], ['cau', 'Ghép câu và gõ pinyin', 'g3']];
+    var id = H.current().id, S = [['nho', 'Nhớ chữ và nghĩa', 'g7'], ['nghe', 'Phản xạ và thanh điệu', 'g3'], ['cau', 'Ghép câu và gõ pinyin', 'g3']];
     page('tro-choi', '<div class="pg-h"><h1>Trò chơi</h1><p>' + H.G.list.length + ' trò, mỗi trò luyện một kiểu. Trước khi chơi bạn chọn một bài, trộn vài bài, hoặc lấy từ của nguyên khóa. Kỷ lục được lưu lại.</p></div>' + S.map(function (x) { return '<section class="gsec"><h2>' + x[1] + '</h2>' + H.G.covers(id, H.G.list.filter(function (g) { return g.k === x[0] || (x[0] === 'cau' && g.k === 'go'); }), x[2]) + '</section>'; }).join(''));
   }
 

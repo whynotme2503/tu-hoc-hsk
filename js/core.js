@@ -70,6 +70,8 @@
   H.hush = function () { if (au) { au.pause(); au = null; } if (window.speechSynthesis) speechSynthesis.cancel(); };
   function tts(t) { if (!window.speechSynthesis) return; var u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; if (voice) u.voice = voice; u.rate = .88; speechSynthesis.speak(u); }
   H.say = function (t, file) { H.hush(); if (!file) return tts(t); au = new Audio(file); au.play().catch(function (e) { if (e && e.name !== 'AbortError') tts(t); }); };
+  /* trong trò chơi: chỉ phát bản thu giọng thật, không có bản thu thì im, không dùng giọng máy */
+  H.rec = function (file) { if (!file) return; H.hush(); if (H.snd) H.snd.duck(1900); au = new Audio(file); au.play().catch(function () {}); };
   var muted = false; try { muted = localStorage.getItem('thh-tat-tieng') === '1'; } catch (e) {}
   H.muted = function (v) { if (v !== undefined) { muted = v; try { localStorage.setItem('thh-tat-tieng', v ? '1' : '0'); } catch (e) {} } return muted; };
   /* ---- tách từ ---- */

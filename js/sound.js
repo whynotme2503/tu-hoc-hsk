@@ -5,7 +5,7 @@
   var H = window.H, A = null, musicOn = true, cur = null, timer = 0, duckT = 0, nz = null;
   try { var m0 = localStorage.getItem('thh-nhac'); musicOn = m0 ? m0 === '1' : !H.muted(); } catch (e) {}
 
-  /* ---- bộ trộn: nhạc -> vang nhẹ -> hạ tiếng khi có giọng đọc; hiệu ứng đi riêng ---- */
+  /* ---- bộ trộn: nhạc -> vang nhẹ; hiệu ứng đi riêng ---- */
   function rig(c) {
     var o = c.createDynamicsCompressor(), mu = c.createGain(), du = c.createGain(), fx = c.createGain(), dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain(), lp = c.createBiquadFilter();
     o.threshold.value = -9; o.knee.value = 8; o.ratio.value = 10; o.attack.value = .002; o.release.value = .14; o.connect(c.destination); mu.connect(du); du.connect(o); fx.gain.value = .9; fx.connect(o);
@@ -34,13 +34,13 @@
   var P5 = [0, 2, 4, 7, 9], M5 = [0, 3, 5, 7, 10], BA = { P: [[0, -3, -5, 0], [-7, 0, -5, 0]], M: [[0, -4, -2, 0], [-5, -4, -2, 0]] };
   var TR = {
     'mat-chuoc': ['dan', 96, 62, 'P', '5-4-2-4-5-7-5---4-2-1-2-0-------', '7-7-5-4-5-4-2---2-4-5-7-5-------', 'k..hw..h', 0.79],
-    'den-troi': ['chuong', 72, 67, 'P', '2---4---5-4-2---1---2---0-------', '5---7---9-7-5---4---5---2-------', '', 0.53],
+    'den-troi': ['chuong', 72, 67, 'P', '2---4---5-4-2---1---2---0-------', '5---7---9-7-5---4---5---2-------', '', 0.82],
     tau: ['go', 138, 57, 'P', '024542457.5.4.2.124542120.2.0...', '775754245.5.4.2.442421010...0...', 'khshkhsh', 0.61],
     'quan-mi': ['dan', 112, 62, 'M', '0.02.4.20-..2.4.5.54.2.42-....2.', '7.75.4.54-..5.7.5.42.0.20-......', 'k.hhw.h.', 0.84],
     thap: ['go', 104, 60, 'P', '0.2.4.5.4.2.4...1.2.4.2.0.......', '5.7.5.4.2.4.5...4.2.1.2.0.......', 'k..hs..h', 0.87],
     ran: ['go', 126, 57, 'M', '0.0.2.0.4.2.0...0.0.2.4.5.4.2...', '7.5.4.5.4.2.4...2.4.2.1.0.......', 'khwhkkwh', 0.67],
-    'cau-ca': ['sao', 84, 65, 'P', '4---2-4-5-----4-2---1-2-0-------', '7---5-7-9-----7-5---4-2-4-------', '....h...', 0.27],
-    'tha-dieu': ['sao', 88, 67, 'P', '2-4-5---7-5-4-5-2-4-2---1-2-0---', '7-9-a---9-7-5-7-4-5-7---5-------', 'h...h...', 0.26],
+    'cau-ca': ['sao', 84, 65, 'P', '4---2-4-5-----4-2---1-2-0-------', '7---5-7-9-----7-5---4-2-4-------', '....h...', 0.42],
+    'tha-dieu': ['sao', 88, 67, 'P', '2-4-5---7-5-4-5-2-4-2---1-2-0---', '7-9-a---9-7-5-7-4-5-7---5-------', 'h...h...', 0.4],
     thuyen: ['dan', 132, 62, 'M', '0-2-4-2-5-4-2---4-4-5-7-5-------', '7-7-9-7-5-7-5---4-5-4-2-0-------', 't.wtt.w.', 0.46],
     'banh-bao': ['go', 120, 65, 'P', '4.4.2.4.5.4.2...1.1.2.4.2.......', '7.5.7.5.4.5.4...2.4.2.1.0.......', 'k.hhs.hh', 0.84],
     suong: ['chuong', 66, 64, 'M', '0---4---2-------5---4---2-------', '7---5---4---2---1---2---0-------', '', 0.92],
@@ -61,8 +61,8 @@
     function tick() { if (timer !== my) return clearInterval(my); if (r.c.state !== 'running') { nx = 0; return; } if (!nx || nx < r.c.currentTime - .25) { nx = r.c.currentTime + .08; g.cancelScheduledValues(0); g.setValueAtTime(Math.max(.0001, g.value), r.c.currentTime); g.linearRampToValueAtTime(T[7], r.c.currentTime + .7); } while (nx < r.c.currentTime + .3) { stepAt(r, T, n++, nx); nx += e; } } tick();
   }
   function halt(f) { if (timer) { clearInterval(timer); timer = 0; } if (A) { var g = A.mu.gain, t = A.c.currentTime; g.cancelScheduledValues(0); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + (f || .08)); } }
+
   function duck(ms) { if (!A) return; var g = A.du.gain, t = A.c.currentTime; clearTimeout(duckT); g.cancelScheduledValues(0); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.16, t + .08); duckT = setTimeout(function () { var q = A.c.currentTime; g.cancelScheduledValues(0); g.setValueAtTime(g.value, q); g.linearRampToValueAtTime(1, q + .5); }, ms); }
-  var say = H.say; H.say = function (t, f) { if (timer) duck(1000 + String(t || '').length * 330); return say(t, f); };
 
   /* ---- hiệu ứng ---- */
   var FX = {
@@ -96,12 +96,12 @@
   H.sfx = function (k, n) {
     if (H.muted()) return; var r = on(); if (!r) return; var c = r.c, o = r.fx, t = c.currentTime + .005, G = cur && KIT[cur];
     if (k === 'tap') fx(G ? G[0] : 'cach');
-    else if (k === 'ok') { var f = PT[Math.min(n || 0, 7)]; fx(G ? G[1] : 'cach'); osc(c, o, 'triangle', f, t, .25, .15); osc(c, o, 'triangle', f * 1.5, t + .07, .3, .13); if (cur && (n === 4 || n === 9 || n === 14)) fx('reo', .12); }
+    else if (k === 'ok') { var f = PT[Math.min(n || 0, 7)]; fx(G ? G[1] : 'cach'); osc(c, o, 'triangle', f, t, .25, .15); osc(c, o, 'triangle', f * 1.5, t + .07, .3, .13); if (cur) { INS.chuong(c, o, f * 2, t + .05, .6, .09); INS.chuong(c, o, f * 3, t + .16, .6, .07); } if (cur && (n === 4 || n === 9 || n === 14)) fx('reo', .12); }
     else if (k === 'no') { if (G && G[2]) fx(G[2]); osc(c, o, 'sawtooth', 170, t, .2, .07); osc(c, o, 'sawtooth', 130, t + .09, .25, .07); }
     else if (k === 'win') { [0, 2, 4, 5, 7].forEach(function (i, j) { osc(c, o, 'triangle', PT[i], t + j * .1, .45, .15); INS.chuong(c, o, PT[i] * 2, t + j * .1, .4, .05); }); [523, 659, 784].forEach(function (f) { osc(c, o, 'triangle', f, t + .58, 1, .09, .01); }); if (cur) { fx('trong', .55); fx('reo', .6); } }
   };
-  H.snd = { game: play, stop: function (f) { halt(f); cur = null; }, rest: function () { halt(.5); }, fx: fx, music: function (v) { if (v !== undefined) { musicOn = v; try { localStorage.setItem('thh-nhac', v ? '1' : '0'); } catch (e) {} if (v) play(cur); else halt(.2); } return musicOn; },
-    test: { tracks: TR, kit: KIT, fx: FX, rig: rig, step: stepAt, vol: vol, V: V, st: function () { return { cur: cur, playing: !!timer, state: A && A.c.state, music: A && A.mu.gain.value, duck: A && A.du.gain.value }; } } };
+  H.snd = { duck: duck, game: play, stop: function (f) { halt(f); cur = null; }, rest: function () { halt(.5); }, fx: fx, music: function (v) { if (v !== undefined) { musicOn = v; try { localStorage.setItem('thh-nhac', v ? '1' : '0'); } catch (e) {} if (v) play(cur); else halt(.2); } return musicOn; },
+    test: { tracks: TR, kit: KIT, fx: FX, rig: rig, step: stepAt, vol: vol, V: V, st: function () { return { cur: cur, playing: !!timer, state: A && A.c.state, music: A && A.mu.gain.value }; } } };
   /* rời tab hoặc khóa màn hình thì im hẳn */
   document.addEventListener('visibilitychange', function () { if (!A) return; if (document.hidden) { if (A.c.suspend) A.c.suspend(); } else on(); });
   /* trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên */
