@@ -68,6 +68,7 @@ lessons.forEach(l => {
     const s = seg(zh), tok = s.filter(x => x[1]).map(x => x[0]); if (tok.length < 3 || tok.length > 7 || s.some(x => x[1] === 2)) return;
     if (!sents.some(x => x.zh === zh)) sents.push({ zh, py, vi, tok });
   }
+  (require('./soan-them.js').CAU[id] || []).forEach(c => addSent(c[0], seg(c[0]).filter(x => x[1]).map(x => (DICT[x[0]] || [''])[0].split(' / ')[0]).join(' '), c[1]));
   days.forEach(d => { if (d.text) d.text.lines.forEach(x => seg(x.zh).forEach(y => { if (y[1] === 2) miss[y[0]] = (miss[y[0]] || 0) + 1; })); });
   const zh = l.zh, vi = l.topic || (T && T.vi) || '', py = (T && T.py) || '';
   fs.writeFileSync(path.join(OUT, 'data', id + '.json'), JSON.stringify({ id, zh, py, vi, days, sents }));

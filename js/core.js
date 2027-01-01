@@ -24,6 +24,8 @@
   H.dayNo = function (id, d) { var n = 0, L = H.level(+id[0]); for (var i = 0; i < L.length; i++) { if (L[i].id === id) return n + d; n += L[i].days.length; } return n; };
   var cache = {};
   H.load = function (id) { return cache[id] || (cache[id] = fetch('data/' + id + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete cache[id]; throw e; })); };
+  var bcache = {};
+  H.bank = function (id) { return bcache[id] || (bcache[id] = fetch('data/bt-' + id + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete bcache[id]; throw e; })); };
   /* ---- tiến độ: lưu theo mã học sinh trên máy này ---- */
   var S = null, code = '';
   function today(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -33,7 +35,7 @@
   H.logout = function () { code = ''; try { localStorage.removeItem('thh-ma'); } catch (e) {} S = null; };
   H.S = function () {
     if (S) return S; var c = H.session(); try { S = JSON.parse(localStorage.getItem('thh:' + c)); } catch (e) {}
-    S = S || {}; S.lv = S.lv || 1; ['done', 'log', 'best', 'heard', 'sets', 'step', 'at'].forEach(function (k) { S[k] = S[k] || {}; }); S.xp = S.xp || 0; return S;
+    S = S || {}; S.lv = S.lv || 1; ['done', 'log', 'best', 'heard', 'sets', 'step', 'at', 'ok', 'wk'].forEach(function (k) { S[k] = S[k] || {}; }); S.xp = S.xp || 0; S.tests = S.tests || []; return S;
   };
   H.save = function () { try { localStorage.setItem('thh:' + H.session(), JSON.stringify(S)); } catch (e) {} };
   H.xp = function (n) { var s = H.S(); s.xp += n; s.log[today()] = (s.log[today()] || 0) + n; H.save(); var e = H.$('#xp'); if (e) e.textContent = s.xp; };
