@@ -38,11 +38,11 @@
   function loadSents(src, min) { var ids = allIds(src), L = H.level(+ids[0][0]), i = L.findIndex(function (l) { return l.id === ids[0]; }), q = H.shuffle(ids); for (var k = 1; k < L.length; k++) [i - k, i + k].forEach(function (j) { if (L[j] && q.indexOf(L[j].id) < 0) q.push(L[j].id); }); var out = []; return (function go(n) { if ((out.length >= min && n >= Math.min(ids.length, 5)) || n >= q.length || n > 16) return Promise.resolve(H.shuffle(out)); return H.load(q[n]).then(function (d) { out = out.concat(H.shuffle(d.sents).slice(0, 12)); return go(n + 1); }); })(0); }
 
   var live = null;   /* ván đang chạy: {stop} */
-  G.quit = function () { if (live) { live.stop(); live = null; } H.hush(); var g = $('.gm'); if (g) g.remove(); document.body.style.overflow = ''; };
+  G.quit = function () { if (live) { live.stop(); live = null; } H.snd.stop(); H.hush(); var g = $('.gm'); if (g) g.remove(); document.body.style.overflow = ''; };
   function shell(cls, hud, body) {
-    G.quit(); var el = document.createElement('div'); el.className = 'gm ' + cls; el.innerHTML = '<div class="hud"><button data-exit>' + H.ic.back + 'Thoát</button>' + hud + '<span class="sp"></span><button data-mute aria-label="Tắt hoặc bật hiệu ứng tiếng" aria-pressed="' + H.muted() + '">' + H.ic.say + '<span>' + (H.muted() ? 'Tắt' : 'Bật') + '</span></button></div>' + body;
+    G.quit(); var el = document.createElement('div'); el.className = 'gm ' + cls; el.innerHTML = '<div class="hud"><button data-exit>' + H.ic.back + 'Thoát</button>' + hud + '<span class="sp"></span><button data-nhac aria-label="Nhạc nền" aria-pressed="' + H.snd.music() + '"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Nhạc</span></button><button data-mute aria-label="Hiệu ứng tiếng" aria-pressed="' + !H.muted() + '">' + H.ic.say + '<span>Tiếng</span></button></div>' + body;
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
-    $('[data-exit]', el).onclick = function () { location.hash = '#tro-choi'; }; $('[data-mute]', el).onclick = function () { H.muted(!H.muted()); this.lastChild.textContent = H.muted() ? 'Tắt' : 'Bật'; this.setAttribute('aria-pressed', H.muted()); }; return el;
+    $('[data-exit]', el).onclick = function () { location.hash = '#tro-choi'; }; $('[data-mute]', el).onclick = function () { H.muted(!H.muted()); this.setAttribute('aria-pressed', !H.muted()); H.sfx('tap'); }; $('[data-nhac]', el).onclick = function () { H.snd.music(!H.snd.music()); this.setAttribute('aria-pressed', H.snd.music()); }; if (G.cur) H.snd.game(G.cur); return el;
   }
   function dialog(el, html) { var o = $('.card-g', el); if (o) o.remove(); var d = document.createElement('div'); d.className = 'card-g'; d.innerHTML = '<div role="dialog" aria-modal="true">' + html + '</div>'; el.appendChild(d); var b = $('.btn', d); if (b) b.focus({ preventScroll: true }); return d; }
   function sourceBox(src) {
@@ -53,7 +53,7 @@
     var n = allIds(src).reduce(function (a, id) { return a + H.words(id).length; }, 0); return h + '<p class="sub" style="margin-top:8px">' + (src.t === 'tron' && src.ids.length < 2 ? 'Bấm vào số bài để chọn thêm.' : 'Có ' + n + ' từ. Mỗi ván bốc ngẫu nhiên.') + '</p>';
   }
   function result(el, game, score, line, miss, again) {
-    H.did(); var s = H.S(), old = s.best[game] || 0, rec = score > old; if (rec) s.best[game] = score; s.played = H.today(); H.xp(Math.min(60, 10 + Math.round(score / 100))); H.sfx('win');
+    H.snd.rest(); H.did(); var s = H.S(), old = s.best[game] || 0, rec = score > old; if (rec) s.best[game] = score; s.played = H.today(); H.xp(Math.min(60, 10 + Math.round(score / 100))); H.sfx('win');
     var seen = {}; miss = miss.filter(function (m) { if (seen[m.w]) return false; return seen[m.w] = 1; });
     var d = dialog(el, '<h2>' + (rec && old ? 'Kỷ lục mới!' : 'Hết ván') + '</h2><div class="big num">' + score + '</div><p>' + line + (old ? ' Kỷ lục trước: ' + old + '.' : '') + '</p>' + (miss.length ? '<label>Cần xem lại</label><div class="miss">' + miss.map(function (m, i) { return '<button data-m="' + i + '"><span class="k">' + esc(m.w) + '</span><span>' + esc(m.py) + ', ' + esc(m.vi) + '</span></button>'; }).join('') + '</div>' : '<br>') + '<div class="acts"><button class="btn" data-again>Chơi ván nữa</button><a class="link" href="#tro-choi">Về trang trò chơi</a></div>');
     $('[data-again]', d).onclick = again; $$('[data-m]', d).forEach(function (b) { b.onclick = function () { var m = miss[+b.dataset.m]; H.say(m.w, m.au); }; });
@@ -67,7 +67,7 @@
   var CLS = { 'mat-chuoc': 'mah', 'den-troi': 'den', ran: 'ran', tau: 'tau', 'quan-mi': 'quan', thap: 'thap' }, SP = { cham: .52, vua: .38, nhanh: .26 }, spd = 'cham';
   G.open = function (game, id) {
     var g = G.list.filter(function (x) { return x.id === game; })[0]; if (!g) { location.hash = '#tro-choi'; return; }
-    var S = H.S(), src = S.src && !id ? S.src : { t: 'bai', ids: [id || H.current().id] }, mode = 'nghe', el = shell(CLS[game], '', '<div class="stage"></div>');
+    G.cur = game; var S = H.S(), src = S.src && !id ? S.src : { t: 'bai', ids: [id || H.current().id] }, mode = 'nghe', el = shell(CLS[game], '', '<div class="stage"></div>');
     if (!src.ids || !src.ids.length || !H.lesson(src.ids[0]) || H.lvs().indexOf(src.lv || +src.ids[0][0]) < 0) src = { t: 'bai', ids: [H.current().id] }; src = { t: src.t, ids: src.ids.slice(), lv: src.lv || +src.ids[0][0] };
     var d = dialog(el, '<h2>' + g.name + '</h2><ul>' + HOW[game].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div id="g-src"></div>' + (game === 'den-troi' ? '<label>Cách chơi</label><div class="seg2"><button class="on" data-m="nghe">Nghe âm</button><button data-m="nghia">Nhìn nghĩa</button></div>' : '') + (game === 'ran' ? '<label>Tốc độ rắn</label><div class="seg2">' + [['cham', 'Chậm'], ['vua', 'Vừa'], ['nhanh', 'Nhanh']].map(function (q) { return '<button data-v="' + q[0] + '"' + (q[0] === spd ? ' class="on"' : '') + '>' + q[1] + '</button>'; }).join('') + '</div>' : '') + '<div class="acts" style="margin-top:24px"><button class="btn" data-go>Bắt đầu</button></div>'), sb = $('#g-src', d);
     function draw() { sb.innerHTML = sourceBox(src); $('[data-go]', d).disabled = src.t === 'tron' && !src.ids.length; } draw();

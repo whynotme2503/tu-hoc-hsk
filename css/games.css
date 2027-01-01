@@ -135,3 +135,7 @@
 .gcs.g7 .gc.m:after,.gcs.g3 .gc.m:after{height:190px;background:linear-gradient(transparent,var(--leaf) 46%)}
 @media (min-width:621px){.gcs.g7 .gc.m .art .mj:nth-child(n+6){display:none}}
 @media (max-width:620px){.gcs.g3,.gcs.g7,.hoc .gcs.g3{grid-auto-rows:minmax(262px,auto)}.gcs.g3 .gc:first-child,.gcs.g7 .gc:first-child,.hoc .gcs.g3 .gc:first-child{min-height:250px!important}.gcs .gc:not(:first-child) h3{font-size:22px!important}}
+
+/* nút nhạc và tiếng: tắt thì mờ đi và có gạch chéo */
+.hud [data-nhac],.hud [data-mute]{position:relative}.hud [aria-pressed=false]{opacity:.62}.hud [aria-pressed=false]:after{content:"";position:absolute;left:9px;top:50%;width:31px;height:3px;border-radius:2px;background:var(--hot);transform:rotate(-45deg)}
+@media (max-width:620px){.hud [data-nhac] span{display:none}.hud [data-nhac],.hud [data-mute]{padding:0 9px;min-width:42px;justify-content:center}.hud{gap:7px}.hud .lives{font-size:12px;letter-spacing:0}.hud .sc{font-size:21px}.hud .cb{font-size:16px}}

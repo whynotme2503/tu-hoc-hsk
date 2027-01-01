@@ -70,15 +70,8 @@
   H.hush = function () { if (au) { au.pause(); au = null; } if (window.speechSynthesis) speechSynthesis.cancel(); };
   function tts(t) { if (!window.speechSynthesis) return; var u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; if (voice) u.voice = voice; u.rate = .88; speechSynthesis.speak(u); }
   H.say = function (t, file) { H.hush(); if (!file) return tts(t); au = new Audio(file); au.play().catch(function (e) { if (e && e.name !== 'AbortError') tts(t); }); };
-  var ctx = null, muted = false; try { muted = localStorage.getItem('thh-tat-tieng') === '1'; } catch (e) {}
+  var muted = false; try { muted = localStorage.getItem('thh-tat-tieng') === '1'; } catch (e) {}
   H.muted = function (v) { if (v !== undefined) { muted = v; try { localStorage.setItem('thh-tat-tieng', v ? '1' : '0'); } catch (e) {} } return muted; };
-  function tone(f, t, d, type, g) { var o = ctx.createOscillator(), a = ctx.createGain(), n = ctx.currentTime + t; o.type = type || 'triangle'; o.frequency.value = f; a.gain.setValueAtTime(g || .12, n); a.gain.exponentialRampToValueAtTime(.0008, n + d); o.connect(a).connect(ctx.destination); o.start(n); o.stop(n + d); }
-  function clack() { var n = ctx.sampleRate * .05, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 9); var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 2300; f.Q.value = 1.2; g.gain.value = .6; s.buffer = b; s.connect(f).connect(g).connect(ctx.destination); s.start(); }
-  H.sfx = function (k, n) {
-    if (muted) return; try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { return; }
-    var P = [523, 587, 659, 784, 880, 1047, 1175, 1319];
-    if (k === 'tap') clack(); else if (k === 'ok') { clack(); tone(P[Math.min(n || 0, 7)], 0, .25); tone(P[Math.min(n || 0, 7)] * 1.5, .07, .3); } else if (k === 'no') { tone(170, 0, .2, 'sawtooth', .06); tone(130, .09, .25, 'sawtooth', .06); } else if (k === 'win') [0, 2, 4, 5, 7].forEach(function (i, j) { tone(P[i], j * .1, .4); });
-  };
   /* ---- tách từ ---- */
   H.seg = function (s) {
     var o = [], i = 0, zh = /[\u4e00-\u9fff]/;
