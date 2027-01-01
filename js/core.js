@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var H = window.H = {}, IDX = window.HSK_INDEX, WORDS = window.HSK_WORDS, DICT = window.HSK_DICT;
+  var V = H.V = '?v=' + (window.THH_V || '');   /* đổi theo mỗi lần cập nhật để máy học sinh không giữ bản cũ */
   H.$ = function (s, r) { return (r || document).querySelector(s); };
   H.$$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   H.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -21,11 +22,19 @@
   H.level = function (lv) { return IDX.filter(function (l) { return l.lv === lv; }); };
   H.words = function (id) { return (WORDS[id] || []).map(function (w) { return { w: w[0], py: w[1], vi: w[2], au: w[3] || '' }; }); };
   H.dayKey = function (id, d) { return id + '/' + d; };
-  H.dayNo = function (id, d) { var n = 0, L = H.level(+id[0]); for (var i = 0; i < L.length; i++) { if (L[i].id === id) return n + d; n += L[i].days.length; } return n; };
+  /* chia ngày: HSK1 ba ngày, mỗi ngày một bài khóa; HSK2 và HSK3 hai ngày, mỗi ngày hai bài khóa */
+  IDX.forEach(function (l) {
+    var p = []; l.days.forEach(function (x, i) { if (x.k !== 'review') p.push(i + 1); });
+    if (l.lv === 1) { l.plan = p.slice(0, 3).map(function (x) { return [x]; }); p.slice(3).forEach(function (x) { l.plan[2].push(x); }); } else { var h = Math.ceil(p.length / 2); l.plan = [p.slice(0, h), p.slice(h)]; }
+  });
+  H.dayNo = function (id, d) { var n = 0, L = H.level(+id[0]); for (var i = 0; i < L.length; i++) { if (L[i].id === id) return n + d; n += L[i].plan.length; } return n; };
+  H.lessonDone = function (l) { var s = H.S(); return l.plan.filter(function (_, i) { return s.done[H.dayKey(l.id, i + 1)]; }).length; };
   var cache = {};
-  H.load = function (id) { return cache[id] || (cache[id] = fetch('data/' + id + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete cache[id]; throw e; })); };
+  H.load = function (id) { return cache[id] || (cache[id] = fetch('data/' + id + '.json' + V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete cache[id]; throw e; })); };
+  var pcache = {};
+  H.sheets = function (id) { return pcache[id] || (pcache[id] = fetch('data/ph-' + id + '.json' + V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete pcache[id]; throw e; })); };
   var bcache = {};
-  H.bank = function (id) { return bcache[id] || (bcache[id] = fetch('data/bt-' + id + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete bcache[id]; throw e; })); };
+  H.bank = function (id) { return bcache[id] || (bcache[id] = fetch('data/bt-' + id + '.json' + V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete bcache[id]; throw e; })); };
   /* ---- tiến độ: lưu theo mã học sinh trên máy này ---- */
   var S = null, code = '';
   function today(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -35,13 +44,13 @@
   H.logout = function () { code = ''; try { localStorage.removeItem('thh-ma'); } catch (e) {} S = null; };
   H.S = function () {
     if (S) return S; var c = H.session(); try { S = JSON.parse(localStorage.getItem('thh:' + c)); } catch (e) {}
-    S = S || {}; S.lv = S.lv || 1; ['done', 'log', 'best', 'heard', 'sets', 'step', 'at', 'ok', 'wk'].forEach(function (k) { S[k] = S[k] || {}; }); S.xp = S.xp || 0; S.tests = S.tests || []; return S;
+    S = S || {}; S.lv = S.lv || 1; ['done', 'log', 'best', 'heard', 'sets', 'step', 'at', 'ok', 'wk'].forEach(function (k) { S[k] = S[k] || {}; }); S.xp = S.xp || 0; S.tests = S.tests || []; if (S.v !== 2) { S.v = 2; S.done = {}; S.step = {}; S.at = {}; S.tests.forEach(function (t) { t.done = 0; }); } return S;
   };
   H.save = function () { try { localStorage.setItem('thh:' + H.session(), JSON.stringify(S)); } catch (e) {} };
   H.xp = function (n) { var s = H.S(); s.xp += n; s.log[today()] = (s.log[today()] || 0) + n; H.save(); var e = H.$('#xp'); if (e) e.textContent = s.xp; };
   H.streak = function () { var s = H.S(), d = new Date(), n = 0; if (!s.log[today(d)]) d.setDate(d.getDate() - 1); while (s.log[today(d)]) { n++; d.setDate(d.getDate() - 1); } return n; };
   /* ngày nên học tiếp: ngày chưa xong gần nhất sau ngày vừa học, hết thì quay lại các ngày còn bỏ trống */
-  H.current = function (lv) { lv = lv || H.S().lv; var L = H.level(lv), s = H.S(), all = [], f = 0; L.forEach(function (l) { l.days.forEach(function (_, i) { all.push({ id: l.id, d: i + 1 }); if (s.at[lv] === H.dayKey(l.id, i + 1)) f = all.length; }); }); for (var i = 0; i < all.length; i++) { var q = all[(f + i) % all.length]; if (!s.done[H.dayKey(q.id, q.d)]) return q; } return { id: L[L.length - 1].id, d: L[L.length - 1].days.length, all: true }; };
+  H.current = function (lv) { lv = lv || H.S().lv; var L = H.level(lv), s = H.S(), all = [], f = 0; L.forEach(function (l) { l.plan.forEach(function (_, i) { all.push({ id: l.id, d: i + 1 }); if (s.at[lv] === H.dayKey(l.id, i + 1)) f = all.length; }); }); for (var i = 0; i < all.length; i++) { var q = all[(f + i) % all.length]; if (!s.done[H.dayKey(q.id, q.d)]) return q; } return { id: L[L.length - 1].id, d: L[L.length - 1].days.length, all: true }; };
   /* ---- âm thanh ---- */
   var au = null, voice = null;
   function findVoice() { if (!window.speechSynthesis) return; var v = speechSynthesis.getVoices().filter(function (x) { return /^zh|cmn/i.test(x.lang) && !/HK|TW|yue/i.test(x.lang); }); voice = v[0] || null; }

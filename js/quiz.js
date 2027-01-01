@@ -3,7 +3,7 @@
   'use strict';
   var H = window.H, $ = H.$, $$ = H.$$, esc = H.esc, mix = H.mix, SYN = {};
   (window.HSK_DONGNGHIA || []).forEach(function (g) { g.forEach(function (w) { SYN[w] = g[0]; }); });
-  H.SETS = { tu: 'Từ vựng', np: 'Ngữ pháp', dien: 'Điền từ vào câu', doan: 'Điền vào đoạn văn', xep: 'Sắp xếp câu', dich: 'Dịch câu', loi: 'Sửa câu sai', doc: 'Đọc hiểu', tranh: 'Ghép câu trả lời', viet: 'Gõ chữ Hán' };
+  H.SETS = { tu: 'Từ vựng', np: 'Ngữ pháp', dien: 'Điền từ vào câu', doan: 'Điền vào đoạn văn', xep: 'Sắp xếp câu', dich: 'Dịch câu', loi: 'Sửa câu sai', doc: 'Đọc hiểu', tranh: 'Ghép câu trả lời', viet: 'Gõ chữ Hán', cap: 'Nối cặp', hoi: 'Điền lời thoại', dong: 'Xếp lại hội thoại', ngc: 'Nghe câu' };
 
   /* ================= MÁY CHẤM CÂU GÕ =================
      Bỏ dấu câu, coi 他/她, từ đồng nghĩa và vị trí từ chỉ thời gian là như nhau; còn lại so từng từ và chỉ ra chỗ sai. */
@@ -34,6 +34,10 @@
     if (x.k === 'choice') { ok = v === x.a; h = (ok ? '' : 'Đáp án: ' + (x.io ? 'tranh ' + (x.a + 1) : mix(x.opts[x.a])) + '. ') + mix(x.exp || ''); return { ok: ok, part: ok ? 1 : 0, html: h }; }
     if (x.k === 'order' || x.k === 'build') { var g = (v || []).map(function (j) { return x.tok[j]; }).join(''); ok = x.a.some(function (a) { return same(a, g); }); return { ok: ok, part: ok ? 1 : 0, html: '<div class="k">' + esc(x.a[0]) + '</div>' + (x.exp ? '<div>' + mix(x.exp) + '</div>' : '') }; }
     if (x.k === 'cloze') { var c = x.a.filter(function (w, j) { return (v || [])[j] === w; }).length; return { ok: c === x.a.length, part: c / x.a.length, html: '', head: 'Đúng ' + c + '/' + x.a.length + ' chỗ trống' }; }
+    if (x.k === 'pair') { var m = v ? v.m : x.P.length; return { ok: !!v && m <= 1, part: Math.max(0, 1 - m / x.P.length), head: m ? 'Nối xong, nhầm ' + m + ' lần' : 'Nối đúng hết', html: '' }; }
+    if (x.k === 'lines') { ok = !!v && v.length === x.L.length && v.every(function (j, i) { return x.L[j][1] === x.L[i][1]; }); return { ok: ok, part: ok ? 1 : 0, html: ok ? '' : 'Thứ tự đúng:' + x.L.map(function (l) { return '<div><span class="z">' + esc(l[0] + '：' + l[1]) + '</span></div>'; }).join('') }; }
+    if (x.k === 'sent') { ok = !!v && v.indexOf(x.w1) >= 0 && bare(v).length >= x.w1.length + 3; return { ok: ok, part: ok ? 1 : 0, html: ok ? 'Câu có dùng đúng từ. Máy chưa kiểm tra được cả câu, bạn hỏi thêm cô nếu chưa chắc.' : 'Câu cần có từ ' + mix(x.w1) + ' và dài hơn một chút.' }; }
+    if (x.long) { var D = diff(x.a, v || ''); return { ok: D.sim >= .95, part: D.sim, head: 'Khớp ' + Math.round(D.sim * 100) + '%', html: (v ? '<div class="k">' + D.html + '</div><p class="sub">Đáp án:</p>' : '') + '<div class="k">' + esc(x.a) + '</div>' }; }
     ok = !!v && accept(x, v); var d = diff(x.a, v || ''); return { ok: ok, part: ok ? 1 : 0, near: !ok && !x.strict && d.sim >= .5, hint: !ok && v ? hints(d) : '', you: d.html, html: '<div class="k">' + esc(x.a) + '</div>' + (x.exp ? '<div>' + mix(x.exp) + '</div>' : '') };
   };
 
@@ -46,12 +50,21 @@
   /* ================= MỘT CÂU HỎI ================= */
   /* o.val: câu trả lời đang có; o.on(v, xong): khi trả lời; o.show: đã chấm, hiện đúng sai */
   function card(box, x, o) {
-    var v = o.val, h = '', lock = !!o.show;
+    box.onclick = null; var v = o.val, h = '', lock = !!o.show;
     if (x.pass) h += '<div class="pass k' + (x.pass.length > 90 ? ' sm' : '') + '">' + esc(x.pass) + '</div>'; if (x.img) h += '<img class="rimg" style="max-width:320px;margin-bottom:16px" src="' + x.img + '" alt="Tranh của câu hỏi">';
     if (x.ask) h += '<p class="ask">' + mix(x.ask) + '</p>';
-    if (x.hear) { h += '<button class="hearb" data-hear>' + H.ic.say + 'Nghe</button>' + (!x.hear.au && !H.canSay() ? '<p class="sub">Máy này chưa có giọng đọc tiếng Trung. Pinyin: ' + esc((window.HSK_DICT[x.hear.w] || [''])[0]) + '</p>' : ''); }
+    if (x.hear) { h += '<button class="hearb" data-hear>' + H.ic.say + 'Nghe</button>' + (!x.hear.au && !H.canSay() ? '<p class="sub">Máy này chưa có giọng đọc tiếng Trung. Pinyin: ' + esc(x.hear.py || (window.HSK_DICT[x.hear.w] || [''])[0]) + '</p>' : ''); }
     var q = x.q || x.p || (x.hint && x.k === 'order' ? x.hint : ''); if (q) { var zq = H.isZh(q); h += '<div class="q ' + (zq ? 'k' : 'mix') + '">' + (zq ? esc(q) : mix(q)).replace(/\s*_{2,}\s*/g, '<span class="gap"></span>') + '</div>'; } if (x.vi) h += '<p class="sub" style="margin-top:4px">' + esc(x.vi) + '</p>';
-    if (x.k === 'choice') {
+    if (x.chat) h += '<div class="chat">' + x.chat.map(function (c, j) { var me = c[0] !== x.chat[0][0], t = j === x.miss ? (lock ? '<span class="k ms">' + esc(c[1]) + '</span>' : v != null ? '<span class="k ms">' + esc(x.opts[v]) + '</span>' : '<span class="ms">?</span>') : '<span class="k">' + esc(c[1]) + '</span>'; return '<div class="bb' + (me ? ' me' : '') + '"><small class="k">' + esc(c[0]) + '</small>' + t + '</div>'; }).join('') + '</div>';
+    if (x.k === 'pair') {
+      var R = x._r || (x._r = H.shuffle(x.P.map(function (_, j) { return j; }))), A = x._l || (x._l = H.shuffle(x.P.map(function (_, j) { return j; }))), got = {}, cur = -1, err = 0;
+      var dp = function (bad) { box.innerHTML = h + '<div class="prs"><div>' + A.map(function (j) { return '<button class="op' + (lock || got[j] ? ' ok' : cur === j ? ' sel' : '') + '" data-a="' + j + '"' + (lock || got[j] ? ' disabled' : '') + '><span class="z">' + esc(x.P[j][0]) + '</span></button>'; }).join('') + '</div><div>' + R.map(function (j) { return '<button class="op' + (lock || got[j] ? ' ok' : bad === j ? ' no' : '') + '" data-b="' + j + '"' + (lock || got[j] ? ' disabled' : '') + '>' + esc(x.P[j][1]) + '</button>'; }).join('') + '</div></div>'; }; dp();
+      if (!lock) box.onclick = function (e) { var a = e.target.closest('[data-a]'), b = e.target.closest('[data-b]'); if (a) { cur = +a.dataset.a; H.sfx('tap'); H.say(x.P[cur][0]); dp(); } else if (b) { if (cur < 0) { H.toast('Chọn chữ Hán trước nhé.'); return; } var j = +b.dataset.b; if (j === cur) { got[j] = 1; cur = -1; H.sfx('ok', Object.keys(got).length - 1); dp(); if (Object.keys(got).length === x.P.length) { box.onclick = null; o.on({ m: err }, true); } } else { err++; H.sfx('no'); dp(j); } } };
+    } else if (x.k === 'lines') {
+      v = v ? v.slice() : []; var od = x._o || (x._o = H.shuffle(x.L.map(function (_, j) { return j; })));
+      var dl = function () { box.innerHTML = h + '<div class="ops">' + od.map(function (j) { var n = v.indexOf(j); return '<button class="op' + (n >= 0 ? ' sel' : '') + '" data-j="' + j + '"' + (lock ? ' disabled' : '') + '><b class="no1 num">' + (n >= 0 ? n + 1 : '') + '</b><span><small class="k">' + esc(x.L[j][0]) + '</small> <span class="z">' + esc(x.L[j][1]) + '</span></span></button>'; }).join('') + '</div>'; }; dl();
+      if (!lock) box.onclick = function (e) { var b = e.target.closest('[data-j]'); if (!b) return; var j = +b.dataset.j, n = v.indexOf(j); if (n >= 0) v.splice(n); else v.push(j); H.sfx('tap'); dl(); if (v.length === x.L.length) { box.onclick = null; } o.on(v.slice(), v.length === x.L.length); };
+    } else if (x.k === 'choice') {
       var sh = Math.max.apply(0, x.opts.map(function (p) { return p.length; })) < 7 && x.opts.length > 3;
       box.innerHTML = h + '<div class="ops' + (x.io ? ' pics' : sh ? ' two' : '') + '">' + x.opts.map(function (p, j) { return '<button class="op' + (lock && j === x.a ? ' ok' : lock && j === v ? ' no' : v === j ? ' sel' : '') + '" data-j="' + j + '"' + (lock ? ' disabled' : '') + '>' + (x.io ? '<img src="' + x.io[j] + '" alt="Tranh ' + (j + 1) + '">' : '<span class="mix">' + mix(p) + '</span>') + '</button>'; }).join('') + '</div>';
       if (!lock) $('.ops', box).onclick = function (e) { var b = e.target.closest('.op'); if (!b) return; $$('.op', box).forEach(function (p) { p.classList.toggle('sel', p === b); }); o.on(+b.dataset.j, true); };
@@ -82,20 +95,20 @@
     }
     function show() {
       var x = items[i], id = x.L || o.id, tries = 0, val; x._o = null;
-      box.innerHTML = '<div class="rn-top"><span class="num">' + (i + 1) + ' / ' + items.length + '</span><div class="rn-bar"><i style="width:' + i / items.length * 100 + '%"></i></div></div><div class="cd"></div><div class="fbk"></div>'; var cd = $('.cd', box), fb = $('.fbk', box);
-      function say() { if (x.say) H.say(x.say.w, x.say.au); else if (x.k === 'order' || x.k === 'build') H.say(x.a[0]); else if (x.k === 'write') H.say(x.a); }
+      box.innerHTML = '<div class="rn-top"><span class="num">' + (i + 1) + ' / ' + items.length + '</span><div class="rn-bar"><i style="width:' + i / items.length * 100 + '%"></i></div></div>' + (x.R ? '<div class="rnd">' + x.R + '</div>' : '') + '<div class="cd"></div><div class="fbk"></div>'; var cd = $('.cd', box), fb = $('.fbk', box);
+      function say() { if (x.hear && x.hear.w) H.say(x.hear.w, x.hear.au); else if (x.say) H.say(x.say.w, x.say.au); else if (x.k === 'order' || x.k === 'build') H.say(x.a[0]); else if (x.k === 'write') H.say(x.a); else if (x.chat) H.say(x.opts[x.a]); }
       function end(g, late) {
         right += g.part; if (!g.ok) wrong.push(x); H.mark(id, x, g.ok && !late); H.sfx(g.ok ? 'ok' : 'no'); card(cd, x, { val: val, show: 1, on: function () {} }); say();
         fb.innerHTML = '<div class="fb mix' + (g.ok ? '' : ' no') + '" role="status"><b>' + (g.head || (g.ok ? (late ? 'Sửa đúng rồi' : 'Đúng rồi') : 'Chưa đúng')) + '</b>' + (!g.ok && g.hint ? '<div style="margin:4px 0 8px">' + g.hint + '</div>' : '') + '<div>' + g.html + '</div></div><div class="acts" style="margin-top:22px"><button class="btn" data-n>' + (i + 1 < items.length ? 'Câu tiếp' : 'Xem kết quả') + '</button></div>';
         var b = $('[data-n]', fb); b.onclick = function () { i++; if (i >= items.length) finish(); else show(); }; b.focus({ preventScroll: true }); if (b.getBoundingClientRect().bottom > innerHeight) b.scrollIntoView({ block: 'end', behavior: 'smooth' });
       }
       function check() {
-        if (x.k === 'write' && !String(val || '').trim()) { var t = $('.ty', cd); if (t) t.focus(); return; }
+        if ((x.k === 'write' || x.k === 'sent') && !String(val || '').trim()) { var t = $('.ty', cd); if (t) t.focus(); return; }
         var g = H.grade(x, val); if (g.ok || x.k !== 'write' || tries || !g.near) return end(g, tries); tries++; H.sfx('tap');
         fb.innerHTML = '<div class="fb no mix" role="status"><b>Gần đúng, sửa lại nhé</b><div class="k">' + g.you + '</div><div>' + g.hint + '</div></div><div class="acts" style="margin-top:18px"><button class="btn" data-c>Kiểm tra lại</button><button class="link" data-g>Xem đáp án</button></div>'; $('[data-c]', fb).onclick = check; $('[data-g]', fb).onclick = function () { end(H.grade(x, val)); }; $('.ty', cd).focus({ preventScroll: true });
       }
       card(cd, x, { focus: i > 0, on: function (v, done) { val = v; if (done) check(); } });
-      if (x.k === 'write') { fb.innerHTML = '<div class="acts" style="margin-top:18px"><button class="btn" data-c>Kiểm tra</button>' + (x.say ? '<button class="btn alt" data-s>' + H.ic.say + 'Nghe gợi ý</button>' : '') + '</div>'; $('[data-c]', fb).onclick = check; if (x.say) $('[data-s]', fb).onclick = say; }
+      if (x.k === 'write' || x.k === 'sent') { fb.innerHTML = '<div class="acts" style="margin-top:18px"><button class="btn" data-c>Kiểm tra</button>' + (x.say ? '<button class="btn alt" data-s>' + H.ic.say + 'Nghe gợi ý</button>' : '') + '</div>'; $('[data-c]', fb).onclick = check; if (x.say) $('[data-s]', fb).onclick = say; }
     }
     show();
   };
@@ -110,6 +123,29 @@
       var r = $('[data-re]', box); if (r) r.onclick = function () { pl.stop(); ans = {}; draw(null); };
     }
     draw(null);
+  };
+
+  /* ================= PHIẾU BÀI TẬP: làm từng phần, nộp một lần ================= */
+  H.sheet = function (box, s, o) {
+    var key = 'thh-nhap:' + H.session() + ':' + s.id, ans = {}, at = 0, res = null, pl = null, N = 0; s.parts.forEach(function (p) { p.at = N; N += p.items.length; }); try { ans = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) {}
+    var all = s.parts.reduce(function (a, p) { return a.concat(p.items); }, []); all.forEach(function (x) { x._o = null; });
+    function keep() { try { localStorage.setItem(key, JSON.stringify(ans)); } catch (e) {} }
+    function full(i) { var x = all[i], v = ans[i]; return v != null && v !== '' && (x.k !== 'order' || v.length === x.tok.length); }
+    box.innerHTML = '<div class="ph-h"></div>' + (s.audio ? '<div class="pl stick"></div>' : '') + '<div class="steps ph-s"></div><div class="ph-b"></div>'; if (s.audio) { pl = H.player($('.pl', box), s.audio, null, []); H.stopPage = pl.stop; }
+    function steps() { $('.ph-s', box).innerHTML = s.parts.map(function (p, i) { var d = p.items.every(function (_, j) { return full(p.at + j); }), r = res && p.items.filter(function (_, j) { return !res[p.at + j].ok; }).length; return '<button data-t="' + i + '" class="' + (i === at ? 'on' : res ? (r ? 'bad' : 'ok') : d ? 'ok' : '') + '">Phần ' + (i + 1) + (res ? ': ' + (p.items.length - r) + '/' + p.items.length : '') + '</button>'; }).join(''); }
+    function draw() {
+      var p = s.parts[at]; steps(); $('.ph-h', box).innerHTML = res ? '<div class="fb" style="margin:0 0 20px"><b>' + String(Math.round(res.sum * 10) / 10).replace('.', ',') + '/' + N + ' câu đúng</b><div>Bấm vào từng phần để xem câu sai và đáp án.</div></div>' : '';
+      $('.ph-b', box).innerHTML = (p.title ? '<h3 class="mix" style="font-size:25px">' + mix(p.title) + '</h3>' : '') + (p.note ? '<p class="mix" style="margin-top:6px">' + mix(p.note) + '</p>' : '') + (p.ex ? '<div class="phx mix">' + mix(p.ex).replace(/\n/g, '<br>') + '</div>' : '') + (p.passage ? '<div class="pass k sm" style="margin-top:14px">' + esc(p.passage) + '</div>' : '') + p.items.map(function (_, j) { return '<div class="lq"><b class="num">' + (p.at + j + 1) + '</b><div><div data-q="' + (p.at + j) + '"></div><div data-f="' + (p.at + j) + '"></div></div></div>'; }).join('') + '<div class="foot">' + (at ? '<button class="btn alt" data-go="-1">Phần trước</button>' : '<span></span>') + (at < s.parts.length - 1 ? '<button class="btn" data-go="1">Phần tiếp</button>' : res ? '<button class="btn" data-re>Làm lại phiếu</button>' : '<button class="btn" data-ok>Nộp bài</button>') + '</div>';
+      p.items.forEach(function (x, j) { var i = p.at + j, e = $('[data-q="' + i + '"]', box); card(e, x, { val: ans[i], show: !!res, quiet: true, on: function (v) { ans[i] = v; keep(); steps(); } }); if (res) { var g = res[i]; $('[data-f="' + i + '"]', box).innerHTML = '<div class="fb mix' + (g.ok ? '' : ' no') + '" style="margin-top:12px;padding:11px 16px"><b>' + (g.head || (g.ok ? 'Đúng' : 'Sai')) + '</b>' + (g.hint ? '<div>' + g.hint + '</div>' : '') + (g.html ? '<div>' + g.html + '</div>' : '') + '</div>'; } });
+    }
+    function top() { var y = $('.ph-s', box).getBoundingClientRect().top + scrollY - 90; if (scrollY > y) scrollTo(0, y); }
+    box.onclick = function (e) {
+      var t = e.target.closest('[data-t]'), g = e.target.closest('[data-go]'), k = e.target.closest('[data-ok]');
+      if (t && t.closest('.ph-s')) { at = +t.dataset.t; draw(); } else if (g) { at += +g.dataset.go; draw(); top(); }
+      else if (k) { var m = all.filter(function (_, i) { return !full(i); }).length; if (m && !k.dataset.c) { k.dataset.c = 1; k.textContent = 'Còn ' + m + ' câu trống, vẫn nộp'; return; } if (pl) pl.stop(); res = all.map(function (x, i) { return H.grade(x, ans[i]); }); res.sum = res.reduce(function (a, r) { return a + r.part; }, 0); H.xp(Math.round(res.sum * 2)); H.sfx('win'); try { localStorage.removeItem(key); } catch (z) {} at = 0; draw(); scrollTo(0, 0); if (o && o.onDone) o.onDone(Math.round(res.sum / N * 100)); }
+      else if (e.target.closest('[data-re]')) { ans = {}; res = null; at = 0; draw(); scrollTo(0, 0); }
+    };
+    draw();
   };
 
   /* ================= KIỂM TRA 15 PHÚT ================= */
@@ -130,7 +166,7 @@
     var i = 0, ans = [], t0 = Date.now(), T = 15 * 60, tm, over = false;
     function left() { return Math.max(0, T - Math.floor((Date.now() - t0) / 1000)); }
     function clock() { var s = left(), e = $('#ex-t'); if (!e) { clearInterval(tm); return; } e.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); e.classList.toggle('low', s < 60); if (!s) submit(); }
-    function full(j) { var x = items[j], v = ans[j]; return v != null && (x.k === 'write' ? !!v.trim() : x.k === 'choice' ? true : x.k === 'cloze' ? x.a.every(function (_, q) { return v[q]; }) : v.length === (x.n || x.tok.length)); }
+    function full(j) { var x = items[j], v = ans[j]; return v != null && (x.k === 'write' || x.k === 'sent' ? !!v.trim() : x.k === 'choice' ? true : x.k === 'cloze' ? x.a.every(function (_, q) { return v[q]; }) : v.length === (x.n || x.tok.length)); }
     function draw() {
       box.innerHTML = '<div class="ex-h"><b class="num" id="ex-t" aria-label="Thời gian còn lại"></b><div class="ex-n">' + items.map(function (_, j) { return '<button data-g="' + j + '" class="num' + (j === i ? ' on' : full(j) ? ' f' : '') + '" aria-label="Câu ' + (j + 1) + '">' + (j + 1) + '</button>'; }).join('') + '</div></div><div class="sheet"><p class="sub" style="margin-bottom:8px">Câu ' + (i + 1) + ', ' + H.SETS[items[i].K].toLowerCase() + '</p><div class="cd"></div></div><div class="foot"><button class="btn alt" data-p' + (i ? '' : ' disabled') + '>Câu trước</button>' + (i < items.length - 1 ? '<button class="btn" data-n>Câu tiếp</button>' : '<button class="btn" data-s>Nộp bài</button>') + '</div><div style="text-align:right;margin-top:14px">' + (i < items.length - 1 ? '<button class="link" data-s>Nộp bài sớm</button>' : '') + '</div>';
       card($('.cd', box), items[i], { val: ans[i], focus: true, on: function (v, done) { ans[i] = v; var b = $('[data-g="' + i + '"]', box); if (b) b.classList.toggle('f', full(i)); if (done && items[i].k === 'write') go(1); } }); clock();

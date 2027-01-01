@@ -26,7 +26,7 @@
   /* ---- bài khóa: nghe hai lượt (round 1 ẩn chữ) hoặc đọc ngay ---- */
   H.reader = function (box, t, o) {
     o = o || {}; var round = o.read ? 2 : 1, py = false, vi = false, pl;
-    box.innerHTML = '<div class="rd-h"><div><h2>' + esc(o.title || '') + '</h2>' + (t.scene && t.scene.vi ? '<p class="sub">' + esc(t.scene.vi) + '</p>' : '') + '</div>' + (o.read ? '' : '<div class="rounds"><button data-r="1">Lượt 1: chỉ nghe</button><button data-r="2">Lượt 2: xem chữ</button></div>') + '</div><div class="pl"></div><div class="bd"></div>';
+    box.innerHTML = '<div class="rd-h"><div>' + (o.title ? '<h2>' + esc(o.title) + '</h2>' : '') + (t.scene && t.scene.vi ? '<p class="sub">' + esc(t.scene.vi) + '</p>' : '') + '</div>' + (o.read ? '' : '<div class="rounds"><button data-r="1">Lượt 1: chỉ nghe</button><button data-r="2">Lượt 2: xem chữ</button></div>') + '</div><div class="pl"></div><div class="bd"></div>';
     pl = H.player($('.pl', box), t.audio, function (s) { t.lines.forEach(function (l, i) { if (l.t) { var e = $('[data-ln="' + i + '"]', box); if (e) e.classList.toggle('now', s >= l.t[0] && s < l.t[1] + .25 && s > 0); } }); }, t.lines);
     function paint() {
       $$('.rounds button', box).forEach(function (b) { b.classList.toggle('on', +b.dataset.r === round); });

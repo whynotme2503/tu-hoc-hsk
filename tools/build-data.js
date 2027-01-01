@@ -72,7 +72,7 @@ lessons.forEach(l => {
   days.forEach(d => { if (d.text) d.text.lines.forEach(x => seg(x.zh).forEach(y => { if (y[1] === 2) miss[y[0]] = (miss[y[0]] || 0) + 1; })); });
   const zh = l.zh, vi = l.topic || (T && T.vi) || '', py = (T && T.py) || '';
   fs.writeFileSync(path.join(OUT, 'data', id + '.json'), JSON.stringify({ id, zh, py, vi, days, sents }));
-  INDEX.push({ id, lv, n, zh, py, vi, full: !!T, days: days.map(d => d.k === 'review' ? { k: d.k, sets: d.sets.map(s => [s.name, s.items.length]) } : { k: d.k, w: d.words.map(w => w.w), g: d.gram.filter(g => !isNote(g)).map(g => g.title), ex: d.ex.length }) });
+  const im = days.map(d => d.text && d.text.img).filter(Boolean)[0]; INDEX.push({ id, lv, n, zh, py, vi, full: !!T, img: im || '', days: days.map(d => d.k === 'review' ? { k: d.k, sets: d.sets.map(s => [s.name, s.items.length]) } : { k: d.k, w: d.words.map(w => w.w), g: d.gram.filter(g => !isNote(g)).map(g => g.title), ex: d.ex.length }) });
 });
 const NGHE = (W.HD_NGHE || []).map(a => ({ id: a.id, title: a.title, level: a.level, audio: cp(a.audio), img: cp(a.img), lines: a.lines.map(l => ({ p: l.p, zh: l.zh, py: l.py, vi: l.vi || '', t: l.t, words: l.words })) }));
 fs.writeFileSync(path.join(OUT, 'data', 'nghe.json'), JSON.stringify(NGHE));
