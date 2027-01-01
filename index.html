@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập · Tự học HSK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="login">
+  <div class="brand">
+    <div class="logo"><i>汉</i>Tự học HSK</div>
+    <div>
+      <h1>Học tiếng Trung theo đúng sách, theo cách của bạn</h1>
+      <ul style="padding:0;margin-top:22px">
+        <li><b class="zh">听</b><span>Nghe, nói, đọc, viết bám sát từng bài trong giáo trình</span></li>
+        <li><b class="zh">玩</b><span>Trò chơi ôn từ vựng và ngữ pháp, chơi lúc nào cũng được</span></li>
+        <li><b class="zh">进</b><span>Theo dõi tiến độ, nhận huy hiệu khi học đều</span></li>
+      </ul>
+    </div>
+    <div class="zh" style="font-size:64px;font-weight:700;letter-spacing:10px;color:rgba(255,255,255,.18)">你好</div>
+  </div>
+  <div class="form">
+    <form class="card box" id="f" autocomplete="off">
+      <div><h2 style="font-size:30px">Đăng nhập</h2><p style="margin:6px 0 0;color:var(--sub)">Nhập mã học sinh do giáo viên cấp cho bạn.</p></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label for="code" style="font-weight:800;font-size:14px">Mã học sinh</label>
+        <input id="code" placeholder="Ví dụ: HS-0001" autocapitalize="characters">
+        <div class="err" id="err" role="alert"></div>
+      </div>
+      <button class="btn" type="submit">Vào học</button>
+      <div style="border-top:2px solid var(--line);padding-top:14px;font-size:13.5px;color:var(--sub)">Chưa có mã hoặc quên mã? Hãy hỏi giáo viên của bạn. Mã chỉ dùng cho một người.</div>
+      <div style="font-size:12.5px;background:var(--sun-l);border-radius:12px;padding:10px 12px;color:#6B5200"><b>Bản xem thử giao diện:</b> chưa kiểm tra mã thật, nhập mã nào cũng vào được.</div>
+    </form>
+  </div>
+</div>
+<script>
+document.getElementById('f').addEventListener('submit',function(e){
+  e.preventDefault();
+  var c=document.getElementById('code').value.trim().toUpperCase();
+  if(!c){document.getElementById('err').textContent='Bạn chưa nhập mã. Hãy nhập mã giáo viên đã cấp.';return;}
+  try{localStorage.setItem('thh-code',c);}catch(x){}
+  location.href='hoc.html';
+});
+</script>
+</body>
+</html>
